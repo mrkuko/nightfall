@@ -1502,7 +1502,12 @@ static int exec_step(world_t *w, actor_t *a, step_t *s, float dt)
         float d = target - a->path_t;
         if (fabsf(d) < 0.4f) {
             a->path_t = target;
-            if (fabsf(a->y - world_ground(w, a->x)) < 2.0f + (climb ? climb_depth(a) : 0.0f)) a->nav = NAV_GROUND;
+            if (fabsf(a->y - world_ground(w, a->x)) < 2.0f + (climb ? climb_depth(a) : 0.0f)) {
+                /* off the path at the foot of the trunk: it settles onto the ground (that only happens off a path;
+                 * a creature left "on" the path stayed hanging in the air at the foot of the trunk) */
+                a->nav = NAV_GROUND;
+                a->path = -1;
+            }
             return 1;
         }
         /* movement direction from the path geometry -> animation */
