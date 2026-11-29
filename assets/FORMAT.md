@@ -167,6 +167,12 @@ prop path.walk0  2 -7  8 -8  14 -8  20 -9 …    # walkway along the top of a br
 - In the playground `d` shows the paths (pink = climbing, blue = walkway, orange = hanging,
   yellow = link).
 
+## Clips on a branch (`X_perch`)
+
+A creature on a branch (`NAV_PERCH`) plays `X_perch` instead of clip `X` when the shape has one — e.g. the marten's
+`lie_perch` (lying along the branch, legs and tail hanging down) instead of `lie`. A climber with a `rest` animation
+sometimes rests out on a branch during `climb`.
+
 ## Sett (`point.sett`)
 
 `point.sett X Y` — the mouth of a burrow in the ground (generator `sett`, clips `stage0..stage3`, `idle` = finished). The

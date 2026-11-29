@@ -162,6 +162,11 @@ static void set_anim(actor_t *a, int anim)
         c = a->prof.avar[anim][vs % (uint32_t)n];
     }
     if (c < 0 || c >= a->spr->nclips) c = 0;
+    if (a->nav == NAV_PERCH) {
+        /* on a branch a shape may have its own version of a clip ("lie_perch": the legs and tail hang down) */
+        int pc = transition_clip(a->spr, c, "_perch");
+        if (pc >= 0) c = pc;
+    }
     a->anim = anim;
     if (clip_is(a, c)) return;
     /* transitions: leaving a clip plays its "_out" (getting up), entering one its "_in" (lying down) */
@@ -1011,6 +1016,11 @@ static void plan_intent(world_t *w, actor_t *a, int in)
             push_path(a, other, far_t, o->z);
             push_anim(a, rng_chance(&w->rng, 0.5f) ? A_EAT : A_LOOK, rng_range(&w->rng, 1.5f, 4.0f));
             if (rng_chance(&w->rng, 0.3f)) push_anim(a, A_GROOM, rng_range(&w->rng, 1.0f, 2.5f));
+            if (has_anim(a, A_REST) && rng_chance(&w->rng, 0.3f + a->fatigue * 0.6f)) {
+                /* a long rest out on the branch (the marten lies along it, legs and tail hanging) */
+                push_anim(a, A_REST, rng_range(&w->rng, a->prof.rest_min, a->prof.rest_max) * 1.5f);
+                a->fatigue = 0;
+            }
             push_path(a, other, to, o->z);
             push_path(a, pc, th, p->z);
             plan_dismount(w, a, pc);

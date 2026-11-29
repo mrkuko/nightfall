@@ -229,7 +229,7 @@ static const species_t SPECIES[] = {
     { "eyes", 4, 2 }, { "spirit", 0.8f, 1 }, { "deer", 0.7f, 1 },
     { "badger", 2, 1 }, { "boar", 0.7f, 1 }, { "wildcat", 0.8f, 1 }, { "weasel", 2, 1 },
     { "dormouse", 3, 2 }, { "mole", 2, 1 }, { "salamander", 2, 1 }, { "slug", 2, 2 },
-    { "stag_beetle", 2, 1 }, { "dhole", 0.8f, 3 },
+    { "stag_beetle", 2, 1 }, { "dhole", 0.8f, 3 }, { "marten", 1.2f, 1 },
 };
 
 static int count_species(const world_t *w, const char *name)
@@ -1117,6 +1117,7 @@ int play_run(library_t *lib, const char *assets_dir, uint64_t seed)
             case 'c': spawn_species(w, "wildcat"); break;
             case 'm': spawn_species(w, "mole"); break;
             case 'w': spawn_species(w, "weasel"); break;
+            case 'k': spawn_species(w, "marten"); break;
             default: break;
             }
         }
@@ -1134,7 +1135,7 @@ int play_run(library_t *lib, const char *assets_dir, uint64_t seed)
             char line[512], head[720], wxd[64];
             weather_describe(w, wxd, sizeof wxd);
             snprintf(head, sizeof head, " NIGHTFALL playground  seed %llu (%s)  weather %s  creatures %d  %.2gx%s  %dx%d cells (%dx%d px)   "
-                     "q quit  l new scene  B biome  W weather  1-7 pick  0 auto  L lightning  S spirit stag  f fireflies event  P dhole chase  V bat swarm  G ghost walk  h hud  d places/paths  space pause  +/- time  n spawn  r s x o v e g j b c m w p = rabbit squirrel fox owl bat eyes spirit deer boar cat mole weasel dhole ",
+                     "q quit  l new scene  B biome  W weather  1-7 pick  0 auto  L lightning  S spirit stag  f fireflies event  P dhole chase  V bat swarm  G ghost walk  h hud  d places/paths  space pause  +/- time  n spawn  r s x o v e g j b c m w p k = rabbit squirrel fox owl bat eyes spirit deer boar cat mole weasel dhole marten ",
                      (unsigned long long)seed, g_scene_desc, wxd, w->population, (double)speed, paused ? " PAUSED" : "",
                      sc.w, sc.h, r.w, r.h);
             /* the header wraps at word boundaries when the terminal is narrow */

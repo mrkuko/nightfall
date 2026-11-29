@@ -30,8 +30,8 @@ Every scene is different. A frame takes about half a millisecond.
 - **Real depth.** Every pixel carries its own depth. A per-pixel z-buffer compositor puts the fox's far
   legs behind its body and the grass in front of it. It hides a rabbit inside a bush except where
   the leaves part, and shows a squirrel in a hollow only through the opening.
-- **Creatures with intentions.** 25 creatures: rabbits, squirrels, foxes, owls, bats, deer, boars,
-  badgers, dholes, moles, fireflies and more. Each has drives (hunger, fatigue, boredom, fear) and picks
+- **Creatures with intentions.** 26 creatures: rabbits, squirrels, foxes, owls, bats, deer, boars,
+  badgers, pine martens, dholes, moles, fireflies and more. Each has drives (hunger, fatigue, boredom, fear) and picks
   intents: forage, climb a tree along a real path, roost in a hollow, hang under a branch, hide in a bush,
   peek out, chase out of curiosity, play with the pack, sleep. An owl may spot a mouse from its hollow, glide
   over, stoop and either catch it and fly off with it in its talons, or miss.
@@ -189,7 +189,7 @@ nightfall --seed 42 --scene-time 0 --grass-density 0.6
 | `G` | the ghost walk now (glowing footprints; the figure shows in fog: `3`) | | |
 
 Spawn a creature: `r` rabbit · `s` squirrel · `x` fox · `o` owl · `v` bat · `e` eyes ·
-`g` spirit · `j` deer · `b` boar · `c` wildcat · `m` mole · `w` weasel · `p` dhole
+`g` spirit · `j` deer · `b` boar · `c` wildcat · `m` mole · `w` weasel · `p` dhole · `k` pine marten
 
 ### Gallery keys
 
@@ -261,7 +261,7 @@ click or mouse movement quits.
 | Biome | Trees | Ground | Typical visitors |
 |---|---|---|---|
 | Oak wood (`oak_wood`) | oak, old oak, ivy oak, beech | leaf litter, soil, moss | rabbit, squirrel, badger, fox, deer, stag beetle |
-| Beech hall (`beech_hall`) | beech | deep leaf litter | squirrel, dormouse, owl, wildcat |
+| Beech hall (`beech_hall`) | beech | deep leaf litter | squirrel, dormouse, owl, wildcat, pine marten |
 | Spruce taiga (`taiga`) | spruce, pine | needles, moss | squirrel, owl, dhole, boar |
 | Rocky pine wood (`pine_rocks`) | pine, dead pine | stone, gravel, sand | fox, weasel, wildcat, dhole |
 | Birch grove (`birch_grove`) | birch | grass, moss | rabbit, mole, hedgehog, deer, frog |
