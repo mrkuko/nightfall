@@ -528,6 +528,21 @@ static int bedding_sett(world_t *w, actor_t *a)
     return best;
 }
 
+/* A bird in the air that wants to keep still (look round, sleep, preen) first flies onto a free branch: its still
+ * poses are perched ones (the owl's idle / look / sleep), played in mid-air it sat on nothing. Hanging bats and
+ * hovering moths keep still in the air. 0 = not needed, 1 = the flight to a branch is planned, -1 = it would need
+ * one but no branch is free. */
+static int land_first(world_t *w, actor_t *a)
+{
+    if (a->nav != NAV_AIR || !(a->prof.navmask & NAV_PERCH) || has_anim(a, A_HANG)) return 0;
+    int pi = find_place(w, a, 1 << PL_PERCH, 1, 4000);
+    if (pi < 0) return -1;
+    place_t *p = &w->place[pi];
+    step_t *s = plan_push(a, ST_FLY);
+    if (s) { s->x = p->x; s->y = p->y; s->z = p->z; s->place = pi; }
+    return 1;
+}
+
 static void plan_hide(world_t *w, actor_t *a, int run)
 {
     int mask = a->prof.homes & ((1 << PL_ENTRY) | (1 << PL_UNDER) | (1 << PL_HOLLOW) | (1 << PL_SETT));
@@ -796,7 +811,9 @@ static void plan_intent(world_t *w, actor_t *a, int in)
         if (air) {
             s = plan_push(a, ST_FLY);
             if (s) { s->x = screen_x(w, 10); s->y = air_y(w); s->z = (int)a->zf; }
-            if (a->prof.anim[A_IDLE] != a->prof.anim[A_MOVE]) push_anim(a, A_IDLE, rng_range(&w->rng, 0.5f, 2.0f));
+            /* a moment of hovering - not for a bird whose idle is a perched pose (it would sit on the air) */
+            if (a->prof.anim[A_IDLE] != a->prof.anim[A_MOVE] && !((a->prof.navmask & NAV_PERCH) && !has_anim(a, A_HANG)))
+                push_anim(a, A_IDLE, rng_range(&w->rng, 0.5f, 2.0f));
         } else if (a->nav == NAV_CLIMB) {
             s = plan_push(a, ST_CLIMB);
             if (s) { s->x = a->x; s->y = world_ground(w, a->x); s->z = (int)a->zf; }
@@ -846,15 +863,18 @@ static void plan_intent(world_t *w, actor_t *a, int in)
         push_anim(a, A_SNIFF, rng_range(&w->rng, 1.5f, 3.5f));
         break;
     case IN_LOOK:
+        if (land_first(w, a) < 0) { plan_intent(w, a, IN_WANDER); return; }
         s = plan_push(a, ST_FACE);
         if (s) s->x = a->x + rng_range(&w->rng, -10, 10);
         push_anim(a, A_LOOK, rng_range(&w->rng, 1.5f, 4.0f));
         if (rng_chance(&w->rng, 0.4f)) push_anim(a, A_ALERT, rng_range(&w->rng, 1.0f, 2.5f));
         break;
     case IN_GROOM:
+        if (land_first(w, a) < 0) { plan_intent(w, a, IN_WANDER); return; }
         push_anim(a, A_GROOM, rng_range(&w->rng, 2.0f, 4.5f));
         break;
     case IN_REST:
+        if (land_first(w, a) < 0) { plan_intent(w, a, IN_ROOST); return; }   /* no free branch: a hollow, or flies on */
         push_anim(a, A_REST, rng_range(&w->rng, a->prof.rest_min, a->prof.rest_max));
         a->fatigue = 0;
         break;
@@ -1603,8 +1623,13 @@ static int exec_step(world_t *w, actor_t *a, step_t *s, float dt)
         a->nav = NAV_AIR;
         float dx = s->x - a->x, dy = s->y - a->y;
         float d = sqrtf(dx * dx + dy * dy);
-        if (d < 1.0f || a->step_t > 25.0f) {
+        if (d < 1.0f) {
             if (s->place >= 0 && w->place[s->place].type == PL_PERCH) a->nav = NAV_PERCH;
+            return 1;
+        }
+        if (a->step_t > 25.0f) {
+            /* it never got there: not perched (that sat it on the air) - the plan ends, it chooses again in flight */
+            a->step = a->nplan - 1;
             return 1;
         }
         float spd = (a->intent == IN_FLEE ? a->prof.run : a->prof.walk) * a->speed_mul;
