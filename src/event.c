@@ -857,14 +857,30 @@ void events_update(world_t *w, float dt)
     /* the director: picks an event that fits the moment; if none does, it asks again soon */
     e->next = 20.0f;
     if (weather_at(w, WX_RAIN, (float)w->w * 0.5f) > 0.25f) return;
-    /* something unseen walks through, leaving glowing footprints: any time now and then, in fog or mist more often
-     * (only there the walker itself shows, as the mist parts around it) */
-    if (rng_chance(&e->rng, weather_at(w, WX_FOG, (float)w->w * 0.5f) > 0.4f ? 0.55f : 0.15f) && start_ghost(w)) return;
-    /* dholes about (so the biome has them): now and then they pick up a deer's trail instead */
+    /* the director draws ONE event by weight from those that fit the moment (so none is the fallback that happens
+     * whenever the others do not): the weights are what each event wants of the night. A draw that cannot start
+     * (no actors for it) or lands on "quiet" asks again after a short while. */
+    float fog = weather_at(w, WX_FOG, (float)w->w * 0.5f);
     int dh[1];
-    if (free_dholes(w, dh, 1) && rng_chance(&e->rng, 0.5f) && start_dholes(w)) return;
-    /* bats: mostly early in the night (the scene is young), now and then later too */
-    if (rng_chance(&e->rng, w->t < 600.0f ? 0.45f : 0.2f) && start_bats(w)) return;
+    float wt[5] = {
+        [EV_GHOST]     = fog > 0.4f ? 3.0f : 0.8f,     /* glowing footprints: in fog or mist more often (only there the walker shows) */
+        [EV_DHOLES]    = free_dholes(w, dh, 1) ? 1.0f : 0.0f,   /* dholes about (so the biome has them): they pick up a deer's trail */
+        [EV_BATS]      = w->t < 600.0f ? 2.0f : 0.8f,  /* mostly early in the night (the scene is young), now and then later too */
+        [EV_FIREFLIES] = 1.0f,
+    };
+    float quiet = 2.5f, total = quiet;                 /* nothing happens: a calm stretch */
+    for (int k = 1; k < 5; k++) total += wt[k];
+    float u = rng_range(&e->rng, 0.0f, total);
+    int pick = EV_NONE;
+    for (int k = 1; k < 5; k++) {
+        u -= wt[k];
+        if (u < 0) { pick = k; break; }
+    }
+    if (pick == EV_NONE) { e->next = rng_range(&e->rng, 40.0f, 100.0f); return; }
+    if (pick == EV_GHOST && start_ghost(w)) return;
+    if (pick == EV_DHOLES && start_dholes(w)) return;
+    if (pick == EV_BATS && start_bats(w)) return;
+    if (pick != EV_FIREFLIES) return;                  /* could not start: asks again in 20 s */
     e->pending = EV_FIREFLIES;
     e->prep = PREP_TIME;
     /* fireflies: if there are only two or three, a few more arrive before it starts (at least two) */
