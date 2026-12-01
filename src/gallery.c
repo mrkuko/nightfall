@@ -535,6 +535,22 @@ static const char *ALL_FUNGI[]  = { "mushrooms", "mushrooms", "mushroom_red", "m
 
 /* Branches on a tree: branch type from the tree's mapping (property "branch"), pointing towards the
  * middle of the screen, spread over the height; extras by species (vine on deciduous, lichen on conifers). */
+/* What hangs from a branch: a vine on deciduous trees, lichen on conifers and dead wood, now and then a spider,
+ * a web. toward = 1 when the branch grows to the right of bx. */
+static void decorate_branch(world_t *w, rng_t *r, float bx, float by, int z, int toward, int lichen)
+{
+    float dir = toward ? 1.0f : -1.0f;
+    float u = rng_float(r);
+    if (lichen) {
+        if (u < 0.45f) world_add_object(w, "hanging_moss", bx + dir * rng_range(r, 10, 26), by + 2, z - 4, 0, rng_next(r) | 1);
+    } else {
+        if (u < 0.3f) world_add_object(w, "vine", bx + dir * rng_range(r, 12, 30), by + 2, z - 4, 0, rng_next(r) | 1);
+        else if (u < 0.45f) world_add_object(w, "hanging_moss", bx + dir * rng_range(r, 10, 28), by + 2, z - 4, 0, rng_next(r) | 1);
+    }
+    if (rng_chance(r, 0.3f)) world_add_object(w, "spider", bx + dir * rng_range(r, 6, 22), by + 3, z - 3, 0, 0);
+    if (rng_chance(r, 0.25f)) world_add_object(w, "web", bx + (toward ? 0 : -18), by + 5, z - 4, 0, rng_next(r) | 1);
+}
+
 static void add_branches(world_t *w, rng_t *r, int t, float x, int z, int nmin, int nmax, int decorate)
 {
     const sprite_t *ts = w->obj[t].spr;
@@ -556,22 +572,43 @@ static void add_branches(world_t *w, rng_t *r, int t, float x, int z, int nmin, 
         for (int k = 0; k < ny; k++) if (fabsf(ys[k] - by) < 9.0f) ok = 0;
         if (!ok) continue;
         ys[ny++] = by;
-        /* near the screen edge only towards the middle; otherwise alternating to both sides */
-        int side = (x < (float)w->w * 0.2f || x > (float)w->w * 0.8f) ? toward : (ny % 2 ? toward : !toward);
+        /* alternating to both sides - also by the screen edge, where the outward ones run out of the picture (the
+         * forest goes on); a tree beyond the edge only reaches in (its outward branches would not be seen) */
+        int inside = x > 0 && x < (float)w->w;
+        int side = inside ? (ny % 2 ? toward : !toward) : toward;
         float bx = x + (side ? half - 3 : -half + 3);
         int br = world_add_object(w, bname, bx, by, z - 2, !side, rng_next(r) | 1);
         if (br >= 0) world_places_from_object(w, br);
-        if (!decorate) continue;
-        float dir = side ? 1.0f : -1.0f;
-        float u = rng_float(r);
-        if (conifer || dead) {
-            if (u < 0.45f) world_add_object(w, "hanging_moss", bx + dir * rng_range(r, 10, 26), by + 2, z - 4, 0, rng_next(r) | 1);
-        } else {
-            if (u < 0.3f) world_add_object(w, "vine", bx + dir * rng_range(r, 12, 30), by + 2, z - 4, 0, rng_next(r) | 1);
-            else if (u < 0.45f) world_add_object(w, "hanging_moss", bx + dir * rng_range(r, 10, 28), by + 2, z - 4, 0, rng_next(r) | 1);
-        }
-        if (rng_chance(r, 0.3f)) world_add_object(w, "spider", bx + dir * rng_range(r, 6, 22), by + 3, z - 3, 0, 0);
-        if (rng_chance(r, 0.25f)) world_add_object(w, "web", bx + (side ? 0 : -18), by + 5, z - 4, 0, rng_next(r) | 1);
+        if (decorate) decorate_branch(w, r, bx, by, z, side, conifer || dead);
+    }
+}
+
+/* Branches reaching into the picture from a tree just beyond the left (side 0) or right (side 1) screen edge: the
+ * thick end sits a few pixels outside, so the scene is framed as if the forest went on. Branch kind from the
+ * biome's trees; they are real branches (owls perch, squirrels and martens walk, bats hang). */
+static void add_edge_branches(world_t *w, rng_t *r, int side, const char *tree)
+{
+    const sprite_t *ts = lib_find(w->lib, tree);
+    const char *bname = ts ? sprite_prop(ts, "branch") : NULL;
+    if (!bname || !lib_find(w->lib, bname)) bname = "branch";
+    int conifer = ts && (sprite_has_tag(ts, "pine") || sprite_has_tag(ts, "spruce"));
+    int dead = ts && sprite_has_tag(ts, "dead");
+    int nb = rng_between(r, 1, 3);
+    if (w->h > 150) nb = (int)lroundf((float)nb * (float)w->h / 150.0f);
+    float ys[24];
+    int ny = 0;
+    for (int i = 0; i < nb * 4 && ny < nb && ny < 24; i++) {
+        float by = (float)w->h * rng_range(r, 0.05f, 0.5f);
+        float edge = side ? (float)w->w - 1.0f : 0.0f;
+        int ok = by < world_ground(w, edge) - 24.0f;
+        for (int k = 0; k < ny; k++) if (fabsf(ys[k] - by) < 10.0f) ok = 0;
+        if (!ok) continue;
+        ys[ny++] = by;
+        float bx = side ? (float)w->w + rng_range(r, 1, 8) : -rng_range(r, 1, 8);
+        int z = rng_between(r, 86, 92);
+        int br = world_add_object(w, bname, bx, by, z - 2, side, rng_next(r) | 1);
+        if (br >= 0) world_places_from_object(w, br);
+        decorate_branch(w, r, bx, by, z, !side, conifer || dead);
     }
 }
 
@@ -706,6 +743,18 @@ static void build_scene(world_t *w, uint64_t seed)
         place_mid_tree(w, &r, x, BP("trees", ALL_TREES), rng_between(&r, 62, 76));
     }
     for (int i = 0; i < nt; i++) place_main_trunk(w, &r, trunks[i], rng_between(&r, 88, 92));
+    /* branches from trees beyond the screen edges, where no main trunk stands near that edge (its own random
+     * stream: the rest of the scene of an existing seed stays the same) */
+    {
+        rng_t er = rng_seed(seed ^ 0xed9eb4a7u);
+        for (int side = 0; side < 2; side++) {
+            int near = 0;
+            for (int i = 0; i < nt; i++)
+                if (side ? trunks[i] > (float)W * 0.82f : trunks[i] < (float)W * 0.18f) near = 1;
+            if (near || !rng_chance(&er, 0.75f)) continue;
+            add_edge_branches(w, &er, side, bpick(w, &er, "trees", ALL_TREES, (int)NF_COUNT(ALL_TREES)));
+        }
+    }
 
     /* 4. overhead: canopies (no sky), moonbeams */
     float cstep = ar == AR_CLEARING ? rng_range(&r, 70, 110) : rng_range(&r, 35, 60);
