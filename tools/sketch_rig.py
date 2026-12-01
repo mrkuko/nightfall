@@ -641,6 +641,37 @@ def fox(out):
         got.sort(key=lambda c: c[0] * 3 + c[1] * 6 + c[2])
         return got[len(got) // 2]
 
+    def find_eye(cell, hint):
+        """The painted eye: the centre of the dark almond nearest to `hint` (sprite coordinates, within ~1.5 px).
+        Measured in the painting itself, so the sprite eye sits where the painted one is in every pose."""
+        ax, gy = cell_xy(cell)
+        hx, hy = ax + (hint[0] - AX) * SC, gy + (hint[1] - 0.5 - AY) * SC
+        R = int(1.5 * SC)
+        dark = {(x, y) for x in range(int(hx) - R, int(hx) + R) for y in range(int(hy) - R, int(hy) + R)
+                if sum(rpx[x, y]) < 110}
+        best, bd = None, 1e9
+        while dark:
+            st, comp = [dark.pop()], []
+            while st:
+                q = st.pop()
+                comp.append(q)
+                for ddx in (-1, 0, 1):
+                    for ddy in (-1, 0, 1):
+                        n_ = (q[0] + ddx, q[1] + ddy)
+                        if n_ in dark:
+                            dark.remove(n_)
+                            st.append(n_)
+            if len(comp) < 12:
+                continue
+            cx = sum(q[0] for q in comp) / len(comp)
+            cy = sum(q[1] for q in comp) / len(comp)
+            d = (cx - hx) ** 2 + (cy - hy) ** 2
+            if d < bd:
+                best, bd = (cx, cy), d
+        if best is None:
+            return hint
+        return AX + (best[0] - ax) / SC, AY + 0.5 + (best[1] - gy) / SC
+
     def turn(pivot, ang, stretch=1.0):
         """the inverse of turning a region by ang round pivot (and shortening it along the leg by `stretch`)"""
         px_, py_ = pivot
@@ -652,12 +683,20 @@ def fox(out):
             return px_ + x, py_ + y / stretch
         return inv
 
+    def lift(lo, hi, dy):
+        """the inverse of moving a region (the head) dy px up / down, eased in from u = lo to u = hi across the neck:
+        the whole head moves by a whole pixel, so the eye, ear and nose move together"""
+        def inv(u, v):
+            return u, v - dy * min(1.0, max(0.0, (u - lo) / (hi - lo)))
+        return inv
+
     ident = lambda u, v: (u, v)
 
     def build(cell, layers=(), dx=0.0, dy=0.0, eye=None):
         """layers: (cls, region(u, v) in the cell, inverse transform) from the top down; the rest of the cell is
         'body'. dx/dy move the whole pose, eye = where the glowing eye goes (cell coordinates)."""
         g = [[None] * FW for _ in range(FH)]
+        src = [[None] * FW for _ in range(FH)]      # where in the cell each pixel took its colour from
         regions = [r for (_, r, _) in layers]
         for Y in range(FH):
             for X in range(FW):
@@ -669,6 +708,7 @@ def fox(out):
                     c = sample(cell, su, sv)
                     if c:
                         g[Y][X] = (cls, c)
+                        src[Y][X] = (su, sv)
                         break
         # a stray pixel left by a turned region (no neighbour) goes
         for Y in range(FH):
@@ -677,9 +717,21 @@ def fox(out):
                                        for i, j in ((1, 0), (-1, 0), (0, 1), (0, -1))):
                     g[Y][X] = None
         if eye:
-            ex, ey = int(eye[0] + dx), int(eye[1] + dy)
-            if 0 <= ex < FW and 0 <= ey < FH and g[ey][ex]:
-                g[ey][ex] = ('eye', None)
+            # a two-pixel eye centred on the painted one (cell coordinates): dark behind, the eyeshine glint in front
+            # (amber alone vanished in the orange fur). The dark pixel is the one that SAMPLED the spot just behind
+            # the eye's centre - so in a turned head (a sniffing nod) the eye moves exactly with the head's pixels.
+            best, bd = None, 0.75 ** 2
+            for Y in range(FH):
+                for X in range(FW):
+                    if src[Y][X]:
+                        d = (src[Y][X][0] - (eye[0] - 0.5)) ** 2 + (src[Y][X][1] - eye[1]) ** 2
+                        if d < bd:
+                            best, bd = (X, Y), d
+            if best:
+                ex, ey = best
+                g[ey][ex] = ('pupil', None)
+                if ex + 1 < FW and g[ey][ex + 1]:
+                    g[ey][ex + 1] = ('eye', None)
         return g
 
     # the painted stand: legs (columns, below the belly) and their hips, the tail, the head
@@ -692,8 +744,10 @@ def fox(out):
         (x0, x1), _ = LEGS[k]
         return lambda u, v: x0 <= u < x1 and v > BELLY
 
-    EYES = dict(stand=(35.3, 10.2), look=(33.7, 8.3), alert=(33.4, 7.6), sniff=(34.1, 20.9), sit=(27.4, 9.0),
-                crouch=(33.2, 19.6), leap=(34.2, 13.1), land=(34.8, 21.1))
+    # rough hints (sprite coordinates); the eyes themselves are measured in the painting
+    EYES = {c: find_eye(c, h) for c, h in dict(stand=(35.8, 11.0), look=(34.6, 9.2), alert=(34.0, 8.6),
+                                               sniff=(34.8, 21.6), sit=(27.8, 10.0), crouch=(34.0, 20.5),
+                                               leap=(34.8, 14.0), land=(35.2, 22.0)).items()}
 
     def gait(angles, lifts, tail=0.0, dy=0.0):
         layers = []
@@ -712,8 +766,10 @@ def fox(out):
     tex.append(('look', build('look', eye=EYES['look'])))
     tex.append(('alert', build('alert', eye=EYES['alert'])))
     tex.append(('sniff', build('sniff', eye=EYES['sniff'])))
-    head_sniff = lambda u, v: u > 30.5
-    tex.append(('sniff2', build('sniff', [('body', head_sniff, turn((30.5, 17.0), 0.09))], eye=(34.0, 21.6))))
+    # sniffing: the lowered head bobs a pixel down and up
+    head_sniff = lambda u, v: u > 29.0
+    tex.append(('sniff2', build('sniff', [('body', head_sniff, lift(29.0, 31.5, 1.0))],
+                                eye=EYES['sniff'])))
     tex.append(('sit', build('sit', dx=4.0, eye=EYES['sit'])))
     tex.append(('sit_blink', build('sit', dx=4.0)))
     tex.append(('pcrouch', build('crouch', eye=EYES['crouch'])))
@@ -722,11 +778,12 @@ def fox(out):
         tex.append((n_, build('crouch', [('body', tail_crouch, turn((9.5, 21.5), a_))], eye=EYES['crouch'])))
     tex.append(('pleap', build('leap', eye=EYES['leap'])))
     tex.append(('pland', build('land', eye=EYES['land'])))
-    head_land = lambda u, v: u > 30.0
-    tex.append(('pland2', build('land', [('body', head_land, turn((30.0, 19.0), -0.08))], eye=(34.8, 20.6))))
+    head_land = lambda u, v: u > 29.0
+    tex.append(('pland2', build('land', [('body', head_land, lift(29.0, 31.5, 1.0))],
+                                eye=EYES['land'])))
     tex.append(('pshake', build('stand', [('body', TAIL[0], turn(TAIL[1], -0.25)),
-                                          ('body', lambda u, v: u > 31.0 and v < 16.0, turn((31.0, 14.0), -0.1))],
-                                eye=(35.6, 9.6))))
+                                          ('body', lambda u, v: u > 29.5 and v < 17.0, lift(29.5, 32.0, -1.0))],
+                                eye=EYES['stand'])))
     # walk: a four-beat walk, the swinging foot lifts
     for i in range(6):
         ph = i * 2 * math.pi / 6
@@ -783,7 +840,7 @@ end
 end
 """
     emit_textured(out, header, tex, dict(body=(24, ''), hi=(5, ''), near=(7, ' z+1'), far=(6, ' z-2')),
-                  dict(eye=('E', 'e8b84a glow')), clips, profile)
+                  dict(eye=('E', 'f0c860 glow'), pupil=('e', '0c0806')), clips, profile)
 
 
 # ==========================================================================
