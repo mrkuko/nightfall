@@ -748,10 +748,10 @@ static void build_scene(world_t *w, uint64_t seed)
     {
         rng_t er = rng_seed(seed ^ 0xed9eb4a7u);
         for (int side = 0; side < 2; side++) {
-            int near = 0;
+            int taken = 0;
             for (int i = 0; i < nt; i++)
-                if (side ? trunks[i] > (float)W * 0.82f : trunks[i] < (float)W * 0.18f) near = 1;
-            if (near || !rng_chance(&er, 0.75f)) continue;
+                if (side ? trunks[i] > (float)W * 0.82f : trunks[i] < (float)W * 0.18f) taken = 1;
+            if (taken || !rng_chance(&er, 0.75f)) continue;
             add_edge_branches(w, &er, side, bpick(w, &er, "trees", ALL_TREES, (int)NF_COUNT(ALL_TREES)));
         }
     }
