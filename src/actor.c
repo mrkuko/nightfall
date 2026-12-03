@@ -16,7 +16,7 @@
 static const char *ANIM_NAMES[A_COUNT] = {
     "idle", "move", "run", "look", "alert", "eat", "groom", "rest", "freeze", "sniff",
     "climb", "climb_down", "appear", "vanish", "sit",
-    "hang", "land", "takeoff", "hollow", "hollow_peek", "cling", "play", "swoop", "strike", "carry", "call"
+    "hang", "land", "takeoff", "hollow", "hollow_peek", "cling", "play", "swoop", "strike", "carry", "call", "heap"
 };
 
 static const char *INTENT_NAMES[IN_COUNT] = {
@@ -82,6 +82,11 @@ void profile_parse(const sprite_t *s, profile_t *p)
     if (p->anim[A_CLIMB_DOWN] < 0) p->anim[A_CLIMB_DOWN] = p->anim[A_CLIMB];
     if (p->anim[A_SIT] < 0) p->anim[A_SIT] = p->anim[A_IDLE];
     if (p->anim[A_CALL] < 0) p->anim[A_CALL] = p->anim[A_LOOK];
+    if (p->anim[A_HEAP] < 0) {                         /* sleeping in a heap: as it rests */
+        p->anim[A_HEAP] = p->anim[A_REST];
+        p->nvar[A_HEAP] = p->nvar[A_REST];
+        memcpy(p->avar[A_HEAP], p->avar[A_REST], sizeof p->avar[A_HEAP]);
+    }
     for (int a = 0; a < A_COUNT; a++)
         if (p->anim[a] < 0) p->anim[a] = p->anim[A_IDLE];
 
@@ -862,6 +867,32 @@ static void pack_answer(world_t *w, actor_t *a)
     world_log(w, "%s#%u calls the pack, %d come%s", a->spr->name, a->id, came, came == 1 ? "s" : "");
 }
 
+/* A member of the pack asleep (resting) on the screen within maxd px - the nearest - or -1. */
+static int heap_sleeper(world_t *w, actor_t *a, float maxd)
+{
+    int best = -1;
+    float bd = maxd;
+    for (int i = 0; i < w->nact; i++) {
+        actor_t *o = &w->act[i];
+        if (o == a || !o->alive || o->hidden || o->scripted || o->spr != a->spr || o->nav != NAV_GROUND) continue;
+        if (o->intent != IN_REST || o->x < 10.0f || o->x > (float)w->w - 10.0f) continue;
+        float d = fabsf(o->x - a->x);
+        if (d < bd) { bd = d; best = i; }
+    }
+    return best;
+}
+
+/* How many are already lying in the heap round o (o included). */
+static int heap_size(world_t *w, actor_t *o)
+{
+    int n = 0;
+    for (int i = 0; i < w->nact; i++) {
+        actor_t *m = &w->act[i];
+        if (m->alive && !m->hidden && m->spr == o->spr && m->intent == IN_REST && fabsf(m->x - o->x) < 40.0f) n++;
+    }
+    return n;
+}
+
 static void plan_intent(world_t *w, actor_t *a, int in)
 {
     plan_clear(a);
@@ -942,6 +973,29 @@ static void plan_intent(world_t *w, actor_t *a, int in)
         break;
     case IN_REST:
         if (land_first(w, a) < 0) { plan_intent(w, a, IN_ROOST); return; }   /* no free branch: a hollow, or flies on */
+        if (a->prof.pack && ground) {
+            /* a pack sleeps in a heap: it goes to the nearest one asleep and lies down close beside it, the next one
+             * on the other side, a little further out and in front of / behind the others (curled up or on its side) */
+            int t = heap_sleeper(w, a, 260.0f);
+            if (t >= 0) {
+                actor_t *o = &w->act[t];
+                int n = heap_size(w, o);
+                float side = (n % 2 ? -1.0f : 1.0f) * (rng_chance(&w->rng, 0.5f) ? 1.0f : -1.0f);
+                float tx = o->x + side * (rng_range(&w->rng, 8.0f, 12.0f) + (float)(n / 2) * 9.0f);
+                if (tx < 12.0f || tx > (float)w->w - 12.0f) tx = o->x - (tx - o->x);
+                a->lane_z = o->lane_z + (n % 2 ? -1 : 1) * rng_between(&w->rng, 2, 4);
+                plan_ground_move(w, a, tx, 0, a->lane_z);
+                s = plan_push(a, ST_FACE);
+                if (s) s->x = tx + (rng_chance(&w->rng, 0.5f) ? -5.0f : 5.0f);
+                push_anim(a, A_HEAP, rng_range(&w->rng, a->prof.rest_min, a->prof.rest_max) * 1.4f);
+                a->fatigue = 0;
+                world_log(w, "%s#%u lies down by %s#%u (%d in the heap)", a->spr->name, a->id, o->spr->name, o->id, n + 1);
+                break;
+            }
+            push_anim(a, rng_chance(&w->rng, 0.6f) ? A_HEAP : A_REST, rng_range(&w->rng, a->prof.rest_min, a->prof.rest_max));
+            a->fatigue = 0;
+            break;
+        }
         push_anim(a, A_REST, rng_range(&w->rng, a->prof.rest_min, a->prof.rest_max));
         a->fatigue = 0;
         break;
@@ -1392,6 +1446,8 @@ static void choose_intent(world_t *w, actor_t *a)
                 score[IN_FOLLOW] *= 0.3f;
                 score[IN_CALL] = 0;
             }
+            /* sleep is catching: with one of them asleep nearby it wants to lie down by it too */
+            if (heap_sleeper(w, a, 150.0f) >= 0) score[IN_REST] += 0.3f + a->fatigue * 2.0f;
         }
         /* (only out in the picture: one still coming in from beyond the edge would gather the others at the edge) */
         if (!p->pack || !g || a->fear > 0.3f || a->x < 20.0f || a->x > (float)w->w - 20.0f) score[IN_CALL] = 0;

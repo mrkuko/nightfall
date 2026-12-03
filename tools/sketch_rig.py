@@ -4025,8 +4025,8 @@ def dhole(out):
     # the painted eyes (reference px, found by find_figures.py --eyes): only hints, find_eye measures them
     EYEHINT = dict(stand=(242, 85), look=(562, 78), alert=(884, 73), sniff=(1208, 166), sit=(1483, 78),
                    howl=(194, 315), lie=(559, 374), bow=(1206, 374), pcrouch=(1530, 374),
-                   run=(566, 587), whistle=(874, 547), greet=(1206, 599), tug=(1533, 639), roll=(556, 884),
-                   drink=(1209, 914), carry=(1521, 813))
+                   run=(566, 587), whistle=(874, 547), greet=(1206, 599), tug=(1533, 639), curl=(214, 915),
+                   roll=(556, 884), side=(884, 910), drink=(1209, 914), carry=(1521, 813))
 
     def cell_xy(cell):
         i = CELLS.index(cell)
@@ -4277,9 +4277,15 @@ def dhole(out):
     tex.append(('greet', build('greet')))
     tex.append(('greet_lick', build('greet', mouth=2)))
     tex.append(('tug', build('tug')))
+    # asleep in the pack's heap: curled up (the tail over the paws) or on its side; breathing (the flank rises a pixel),
+    # now and then the head comes up a pixel with an eye open, and goes down again
     tex.append(('curl', build('curl', eye=False)))
+    tex.append(('curl2', build('curl', [moved(lambda u, v: 10.0 < u < 22.0 and v < 21.0, 0, -1)], eye=False)))
+    tex.append(('curl_look', build('curl', [moved(lambda u, v: u > 22.5, 0, -1)])))
     tex.append(('roll', build('roll')))
     tex.append(('side', build('side', eye=False)))
+    tex.append(('side2', build('side', [moved(lambda u, v: 8.0 < u < 20.5 and v < 21.0, 0, -1)], eye=False)))
+    tex.append(('side_look', build('side', [moved(lambda u, v: u > 25.0, 0, -1)])))
     tex.append(('drink', build('drink')))
     tex.append(('drink2', build('drink', [moved(head_low, 0, -1)])))
     tex.append(('carry', build('carry')))
@@ -4329,13 +4335,19 @@ clip play loop fps=6 : bow bow2 bow bow2 bow*3 stand wag1 wag2 wag1 wag2 bow bow
 clip pounce loop fps=8 : pcrouch*5 pcrouch2 pcrouch pcrouch2 pcrouch*3 pleap pleap pland*4 pland2 pland*3 stand*3 wag1 wag2 wag1 wag2 stand*4
 clip walk loop fps=9 speed=15 : walk0 walk1 walk2 walk3 walk4 walk5
 clip run loop fps=12 speed=60 : gal0 gal1 gal2 gal3
+clip curl loop fps=2 : curl*3 curl2*3 curl*3 curl2*3 curl*3 curl2*3 curl*3 curl2*3 curl*2 curl_look*4 curl*2 curl2*3 curl*3 curl2*3 curl*3 curl2*3
+clip curl_in once fps=5 : crouch crouch lie_blink
+clip curl_out once fps=5 : lie_blink crouch
+clip side loop fps=2 : side*3 side2*3 side*3 side2*3 side*3 side2*3 side*3 side2*3 side*3 side2*3 side_look*3 side*3 side2*3 side*3 side2*3
+clip side_in once fps=5 : crouch crouch lie_blink
+clip side_out once fps=5 : lie_blink crouch
 clip call loop fps=6 : stand whistle*2 whistle2 whistle whistle2 whistle*3 whistle2 whistle*2 whistle2 whistle*2 stand
 """
     profile = """creature
   move ground
   lane 0.3
   speed walk=15 run=60
-  anim idle=idle|wag|sniffair|lookback|idle|pant move=walk run=run look=look|howl|lookback|look alert=alert sniff=sniff eat=eat rest=sleep|lie|sleep|sit sit=sit groom=scratch|stretch|scratch|stretch|shake play=play|pounce|play call=call
+  anim idle=idle|wag|sniffair|lookback|idle|pant move=walk run=run look=look|howl|lookback|look alert=alert sniff=sniff eat=eat rest=sleep|lie|sleep|sit|curl heap=curl|side|curl|sleep sit=sit groom=scratch|stretch|scratch|stretch|shake play=play|pounce|play call=call
   intents wander=3 forage=2 sniff=3 look=3 rest=4 groom=2 chase=2.2 frolic=2 follow=2 leave=1 call=2
   shelter rain            # goes under big leaves when it rains
   rest_time 10 35

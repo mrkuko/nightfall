@@ -116,6 +116,7 @@ once when the creature leaves `X` (getting up). The creature does not move while
 | `hollow`, `hollow_peek` | only the eyes in a hollow / head poking out (owl) |
 | `swoop`, `strike`, `carry` | stooping on prey (a dive pose), the strike with spread talons, flying away with the catch in the talons (owl) |
 | `call` | calling the pack (dhole: the neck stretched up, whistling); without it `look` |
+| `heap` | asleep close beside the others of a pack (curled up, on its side); without it `rest` |
 
 ## Intents (`intents`)
 
@@ -142,7 +143,11 @@ picture, not afraid, alone or far from the others) it stops and calls (clip `cal
 others of its kind on the screen turn to it with their ears up, then come over (running when far), each a little
 further out than the one before, sniff it and stay a moment (a sleeping one may only lift its head). With none on the
 screen, now and then (fewer than N of them about) one answers from beyond an edge and comes running; unanswered, it
-calls once more the other way. For the other creatures the call is a sound to turn to. `frolic` = happy among other animals (2+ creatures within ~90 px): runs into the middle of them, plays and sniffs; the more of them, the more likely. `rest_time MIN MAX` = how long a rest lasts (s). A creature with `chases` may also break off any calm activity
+calls once more the other way. For the other creatures the call is a sound to turn to.
+A `pack N` animal sleeps in a heap: going to `rest` with one of its kind already resting on the screen (within
+~260 px), it walks over and lies down close beside it (`heap`), the next one on the other side, each a little further
+out and in front of or behind the others; it rests longer there. One of them asleep nearby also makes the others more
+likely to rest. Alone, it lies down where it is (`heap` or `rest`). `frolic` = happy among other animals (2+ creatures within ~90 px): runs into the middle of them, plays and sniffs; the more of them, the more likely. `rest_time MIN MAX` = how long a rest lasts (s). A creature with `chases` may also break off any calm activity
 (scratching, sniffing, even resting — rarely while asleep) when it notices one of them.
 `pack N` = arrives in a group of 1..N (a lone one slightly more likely, the full N rare when N > 3).
 
