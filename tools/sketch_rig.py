@@ -4273,6 +4273,7 @@ def dhole(out):
         tex.append(('walk%d' % i, gait(ang, lft, tail=0.05 * math.sin(ph))))
     # the poses for the coming pack life (whistling, greeting, tug-of-war, heap sleep, rolling, drinking, carrying)
     tex.append(('whistle', build('whistle')))
+    tex.append(('whistle2', build('whistle', mouth=1)))        # the muzzle twitches with each whistle
     tex.append(('greet', build('greet')))
     tex.append(('greet_lick', build('greet', mouth=2)))
     tex.append(('tug', build('tug')))
@@ -4328,13 +4329,14 @@ clip play loop fps=6 : bow bow2 bow bow2 bow*3 stand wag1 wag2 wag1 wag2 bow bow
 clip pounce loop fps=8 : pcrouch*5 pcrouch2 pcrouch pcrouch2 pcrouch*3 pleap pleap pland*4 pland2 pland*3 stand*3 wag1 wag2 wag1 wag2 stand*4
 clip walk loop fps=9 speed=15 : walk0 walk1 walk2 walk3 walk4 walk5
 clip run loop fps=12 speed=60 : gal0 gal1 gal2 gal3
+clip call loop fps=6 : stand whistle*2 whistle2 whistle whistle2 whistle*3 whistle2 whistle*2 whistle2 whistle*2 stand
 """
     profile = """creature
   move ground
   lane 0.3
   speed walk=15 run=60
-  anim idle=idle|wag|sniffair|lookback|idle|pant move=walk run=run look=look|howl|lookback|look alert=alert sniff=sniff eat=eat rest=sleep|lie|sleep|sit sit=sit groom=scratch|stretch|scratch|stretch|shake play=play|pounce|play
-  intents wander=3 forage=2 sniff=3 look=3 rest=4 groom=2 chase=2.2 frolic=2 follow=2 leave=1
+  anim idle=idle|wag|sniffair|lookback|idle|pant move=walk run=run look=look|howl|lookback|look alert=alert sniff=sniff eat=eat rest=sleep|lie|sleep|sit sit=sit groom=scratch|stretch|scratch|stretch|shake play=play|pounce|play call=call
+  intents wander=3 forage=2 sniff=3 look=3 rest=4 groom=2 chase=2.2 frolic=2 follow=2 leave=1 call=2
   shelter rain            # goes under big leaves when it rains
   rest_time 10 35
   chases rabbit squirrel mouse mole frog hedgehog dormouse

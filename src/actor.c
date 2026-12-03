@@ -16,12 +16,12 @@
 static const char *ANIM_NAMES[A_COUNT] = {
     "idle", "move", "run", "look", "alert", "eat", "groom", "rest", "freeze", "sniff",
     "climb", "climb_down", "appear", "vanish", "sit",
-    "hang", "land", "takeoff", "hollow", "hollow_peek", "cling", "play", "swoop", "strike", "carry"
+    "hang", "land", "takeoff", "hollow", "hollow_peek", "cling", "play", "swoop", "strike", "carry", "call"
 };
 
 static const char *INTENT_NAMES[IN_COUNT] = {
     "none", "wander", "forage", "look", "groom", "rest", "hide", "peek", "leave",
-    "climb", "perch", "flee", "follow", "watch", "pass", "hover", "sniff", "emerge", "vanish", "roost", "chase", "frolic", "hunt", "shelter", "wallow", "dig", "bedding"
+    "climb", "perch", "flee", "follow", "watch", "pass", "hover", "sniff", "emerge", "vanish", "roost", "chase", "frolic", "hunt", "shelter", "wallow", "dig", "bedding", "call"
 };
 
 const char *intent_name(int i) { return (i >= 0 && i < IN_COUNT) ? INTENT_NAMES[i] : "?"; }
@@ -81,6 +81,7 @@ void profile_parse(const sprite_t *s, profile_t *p)
     if (p->anim[A_CLIMB] < 0) p->anim[A_CLIMB] = p->anim[A_MOVE];
     if (p->anim[A_CLIMB_DOWN] < 0) p->anim[A_CLIMB_DOWN] = p->anim[A_CLIMB];
     if (p->anim[A_SIT] < 0) p->anim[A_SIT] = p->anim[A_IDLE];
+    if (p->anim[A_CALL] < 0) p->anim[A_CALL] = p->anim[A_LOOK];
     for (int a = 0; a < A_COUNT; a++)
         if (p->anim[a] < 0) p->anim[a] = p->anim[A_IDLE];
 
@@ -106,7 +107,7 @@ void profile_parse(const sprite_t *s, profile_t *p)
     p->curiosity = (v = sprite_prop(s, "curiosity")) ? (float)atof(v) : 0.5f;
     p->rest_min = 4.0f; p->rest_max = 10.0f;
     if ((v = sprite_prop(s, "rest_time"))) sscanf(v, "%f %f", &p->rest_min, &p->rest_max);
-    p->pack = sprite_prop(s, "pack") != NULL;
+    if ((v = sprite_prop(s, "pack"))) p->pack = atoi(v) > 1 ? atoi(v) : 2;
     if ((v = sprite_prop(s, "chases"))) snprintf(p->chases, sizeof p->chases, " %s ", v);
     if ((v = sprite_prop(s, "hunts"))) snprintf(p->hunts, sizeof p->hunts, " %s ", v);
     p->shelter = (v = sprite_prop(s, "shelter")) && strstr(v, "rain");
@@ -795,6 +796,72 @@ static float pack_distance(world_t *w, actor_t *a)
     return bd;
 }
 
+/* A pack animal's call (dhole: a whistle). The others of its species on the screen hear it: each turns to it with its
+ * ears up, then comes over (running when it is far), sniffs it and stays a moment; a sleeping one may only lift its
+ * head. When none is on the screen, now and then a member of the pack answers from beyond the edge and comes
+ * running. For every other creature the call is a sound to turn to. */
+static void pack_answer(world_t *w, actor_t *a)
+{
+    int ai = actor_index(w, a), came = 0, kin = 0, seen = 0;
+    world_stimulus(w, a->x, a->y - 6.0f, 120.0f, ST_NOISE, 0.25f, 1.0f, ai);
+    for (int i = 0; i < w->nact; i++) {
+        actor_t *o = &w->act[i];
+        if (i == ai || !o->alive || o->spr != a->spr) continue;
+        kin++;
+        if (o->hidden || o->scripted || o->nav != NAV_GROUND) continue;
+        seen++;
+        if (o->fear > 0.4f || o->intent == IN_FLEE || o->intent == IN_HIDE || o->intent == IN_SHELTER ||
+            o->intent == IN_CALL || o->intent == IN_CHASE)
+            continue;
+        if (o->intent == IN_REST && rng_chance(&w->rng, 0.5f)) {
+            /* asleep: it only lifts its head towards the call, then sleeps on */
+            step_t st[2];
+            memset(st, 0, sizeof st);
+            st[0].kind = ST_FACE; st[0].x = a->x; st[0].place = -1;
+            st[1].kind = ST_ANIM; st[1].anim = A_LOOK; st[1].dur = rng_range(&w->rng, 1.0f, 2.0f); st[1].place = -1;
+            plan_interrupt(o, st, 2);
+            continue;
+        }
+        plan_clear(o);
+        o->intent = IN_FOLLOW;
+        o->intent_age = 0;
+        o->target = ai;
+        step_t *s = plan_push(o, ST_FACE);
+        if (s) s->x = a->x;
+        push_anim(o, A_ALERT, rng_range(&w->rng, 0.5f, 1.3f));
+        float d = fabsf(a->x - o->x);
+        /* each one a little further out and in another row than the one before, not all in one heap */
+        float tx = clampf(a->x + (o->x < a->x ? -1.0f : 1.0f) * (rng_range(&w->rng, 11, 15) + (float)came * 12.0f),
+                          8, (float)w->w - 8);
+        o->lane_z = a->lane_z + (came % 2 ? -1 : 1) * rng_between(&w->rng, 2, 5);
+        plan_ground_move(w, o, tx, d > 60.0f, o->lane_z);
+        s = plan_push(o, ST_FACE);
+        if (s) s->x = a->x;
+        push_anim(o, A_SNIFF, rng_range(&w->rng, 1.0f, 2.0f));
+        push_anim(o, rng_chance(&w->rng, 0.5f) ? A_PLAY : A_IDLE, rng_range(&w->rng, 1.5f, 3.0f));
+        came++;
+    }
+    if (!seen && kin + 1 < a->prof.pack && rng_chance(&w->rng, 0.45f)) {
+        /* an answer from the forest: one comes running in from an edge */
+        int side = rng_chance(&w->rng, 0.5f);
+        int lane = a->lane_z + rng_between(&w->rng, -3, 3);
+        int i = actor_spawn(w, a->spr->name, side ? (float)w->w + 14.0f : -14.0f, 0, NAV_GROUND, lane);
+        if (i >= 0) {
+            actor_t *o = &w->act[i];
+            o->intent = IN_FOLLOW;
+            o->target = ai;
+            float tx = clampf(a->x + (side ? 1.0f : -1.0f) * rng_range(&w->rng, 10, 18), 8, (float)w->w - 8);
+            plan_ground_move(w, o, tx, 1, lane);
+            step_t *s = plan_push(o, ST_FACE);
+            if (s) s->x = a->x;
+            push_anim(o, A_SNIFF, rng_range(&w->rng, 1.0f, 2.0f));
+            push_anim(o, A_PLAY, rng_range(&w->rng, 1.5f, 3.0f));
+            came++;
+        }
+    }
+    world_log(w, "%s#%u calls the pack, %d come%s", a->spr->name, a->id, came, came == 1 ? "s" : "");
+}
+
 static void plan_intent(world_t *w, actor_t *a, int in)
 {
     plan_clear(a);
@@ -983,6 +1050,26 @@ static void plan_intent(world_t *w, actor_t *a, int in)
         if (s) { s->place = pi; s->x = gx; s->dur = rng_range(&w->rng, 4.0f, 8.0f); }
         push_anim(a, A_IDLE, rng_range(&w->rng, 10.0f, 30.0f));          /* (hidden) asleep on the new bedding */
         p->occupant = actor_index(w, a);
+        break;
+    }
+    case IN_CALL: {
+        /* pack: it stops and whistles for the others, then listens; alone and unanswered it calls once more the
+         * other way, then waits a little for them */
+        if (!ground) { plan_intent(w, a, IN_WANDER); return; }
+        float out = (rng_chance(&w->rng, 0.5f) ? -1.0f : 1.0f) * 10.0f;
+        s = plan_push(a, ST_FACE);
+        if (s) s->x = a->x + out;
+        s = plan_push(a, ST_CALL);
+        if (s) s->dur = rng_range(&w->rng, 2.0f, 3.0f);
+        push_anim(a, A_LOOK, rng_range(&w->rng, 2.0f, 3.5f));
+        if (pack_distance(w, a) >= 1e8f && rng_chance(&w->rng, 0.5f)) {
+            s = plan_push(a, ST_FACE);
+            if (s) s->x = a->x - out;
+            s = plan_push(a, ST_CALL);
+            if (s) s->dur = rng_range(&w->rng, 2.0f, 3.0f);
+            push_anim(a, A_LOOK, rng_range(&w->rng, 1.5f, 3.0f));
+        }
+        push_anim(a, A_IDLE, rng_range(&w->rng, 2.0f, 4.0f));
         break;
     }
     case IN_LEAVE:
@@ -1291,13 +1378,24 @@ static void choose_intent(world_t *w, actor_t *a)
         /* curiosity: running after small creatures (only when one is around and it is not tired) */
         if (!g || chase_target(w, a, (float)w->w) < 0) score[IN_CHASE] = 0;
         else score[IN_CHASE] *= (0.4f + p->curiosity) * (1.2f - a->fatigue);
-        /* a pack animal notices it is far from the others and goes after them; alone it calls */
+        /* a pack animal notices it is far from the others and goes after them; alone it calls (whistles, with an
+         * intent `call`; otherwise it only looks round), far from them now and then too */
         if (p->pack && g) {
             float d = pack_distance(w, a);
-            if (d >= 1e8f) score[IN_LOOK] += 1.0f;
-            else if (d > 70.0f) score[IN_FOLLOW] += 2.0f + d / 40.0f;
-            else score[IN_FOLLOW] *= 0.3f;
+            if (d >= 1e8f) {
+                if (p->iw[IN_CALL] > 0) score[IN_CALL] *= 2.5f;
+                else score[IN_LOOK] += 1.0f;
+            } else if (d > 70.0f) {
+                score[IN_FOLLOW] += 2.0f + d / 40.0f;
+                score[IN_CALL] *= d > 110.0f ? 1.0f + d / 150.0f : 0.0f;
+            } else {
+                score[IN_FOLLOW] *= 0.3f;
+                score[IN_CALL] = 0;
+            }
         }
+        /* (only out in the picture: one still coming in from beyond the edge would gather the others at the edge) */
+        if (!p->pack || !g || a->fear > 0.3f || a->x < 20.0f || a->x > (float)w->w - 20.0f) score[IN_CALL] = 0;
+        if (a->intent == IN_CALL) score[IN_CALL] = 0;           /* not straight again (it called twice already) */
         /* happy among other animals: the more of them around, the more it wants to play */
         if (score[IN_FROLIC] > 0) {
             int n = g ? crowd_around(w, a, 90, NULL) : 0;
@@ -1643,6 +1741,11 @@ static int exec_step(world_t *w, actor_t *a, step_t *s, float dt)
         a->zf = approach(a->zf, d < 14.0f ? (float)s->z : cz, dt * 14.0f);
         return 0;
     }
+    case ST_CALL:
+        set_anim(a, A_CALL);
+        /* once per call (`place` marks it done: an interruption, e.g. turning to a sound, restarts the step) */
+        if (first && s->place < 0) { pack_answer(w, a); s->place = 1; }
+        return a->step_t >= s->dur;
     case ST_ANIM:
         set_anim(a, s->anim);
         if (s->dur > 0) return a->step_t >= s->dur;

@@ -115,10 +115,11 @@ once when the creature leaves `X` (getting up). The creature does not move while
 | `hang`, `land`, `takeoff` | hanging head down, flipping over when landing, taking off (bat) |
 | `hollow`, `hollow_peek` | only the eyes in a hollow / head poking out (owl) |
 | `swoop`, `strike`, `carry` | stooping on prey (a dive pose), the strike with spread talons, flying away with the catch in the talons (owl) |
+| `call` | calling the pack (dhole: the neck stretched up, whistling); without it `look` |
 
 ## Intents (`intents`)
 
-`wander forage look groom rest hide peek leave climb perch flee follow watch pass hover sniff emerge vanish roost chase frolic hunt shelter wallow dig bedding`
+`wander forage look groom rest hide peek leave climb perch flee follow watch pass hover sniff emerge vanish roost chase frolic hunt shelter wallow dig bedding call`
 
 `roost` = settle down: a creature with a `hollow` animation flies into a free visible hollow, a creature with `hang` hangs under a branch (it reserves the spot so that two do not hang in the same place).
 
@@ -136,7 +137,12 @@ down the sett rump first (`back_in`), where it sleeps for a while. More likely w
 `chase` = curiosity, not hunting: a sprint after any visible creature (even across the screen) from the profile list
 `chases rabbit mouse …`, then `play` and `sniff`. `follow` on the ground = catch up with the
 nearest member of the same species; a `pack N` animal far from the others gets a strong urge to
-follow them, and alone it calls (`look`). `frolic` = happy among other animals (2+ creatures within ~90 px): runs into the middle of them, plays and sniffs; the more of them, the more likely. `rest_time MIN MAX` = how long a rest lasts (s). A creature with `chases` may also break off any calm activity
+follow them, and alone it looks round, or with an intent `call` it calls them. `call` = (a `pack N` animal out in the
+picture, not afraid, alone or far from the others) it stops and calls (clip `call`) for 2–3 s, then listens; the
+others of its kind on the screen turn to it with their ears up, then come over (running when far), each a little
+further out than the one before, sniff it and stay a moment (a sleeping one may only lift its head). With none on the
+screen, now and then (fewer than N of them about) one answers from beyond an edge and comes running; unanswered, it
+calls once more the other way. For the other creatures the call is a sound to turn to. `frolic` = happy among other animals (2+ creatures within ~90 px): runs into the middle of them, plays and sniffs; the more of them, the more likely. `rest_time MIN MAX` = how long a rest lasts (s). A creature with `chases` may also break off any calm activity
 (scratching, sniffing, even resting — rarely while asleep) when it notices one of them.
 `pack N` = arrives in a group of 1..N (a lone one slightly more likely, the full N rare when N > 3).
 
