@@ -117,6 +117,7 @@ once when the creature leaves `X` (getting up). The creature does not move while
 | `swoop`, `strike`, `carry` | stooping on prey (a dive pose), the strike with spread talons, flying away with the catch in the talons (owl) |
 | `call` | calling the pack (dhole: the neck stretched up, whistling); without it `look` |
 | `heap` | asleep close beside the others of a pack (curled up, on its side); without it `rest` |
+| `roll` | rolling on its back in something it smelled (legs up, wriggling); its `_out` gets up and shakes; a creature with it rolls in about a third of its `groom` |
 
 ## Intents (`intents`)
 

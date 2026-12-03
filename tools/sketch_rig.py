@@ -4283,6 +4283,11 @@ def dhole(out):
     tex.append(('curl2', build('curl', [moved(lambda u, v: 10.0 < u < 22.0 and v < 21.0, 0, -1)], eye=False)))
     tex.append(('curl_look', build('curl', [moved(lambda u, v: u > 22.5, 0, -1)])))
     tex.append(('roll', build('roll')))
+    # wriggling on its back: the raised legs paddle by whole pixels, the body squirms a pixel
+    roll_hind = lambda u, v: 7.5 < u < 15.0 and v < 16.5
+    roll_fore = lambda u, v: 21.5 < u < 28.5 and v < 16.0
+    tex.append(('roll2', build('roll', [moved(roll_hind, 1, 0), moved(roll_fore, -1, -1)])))
+    tex.append(('roll3', build('roll', [moved(roll_hind, -1, -1), moved(roll_fore, 1, 0)], dx=1)))
     tex.append(('side', build('side', eye=False)))
     tex.append(('side2', build('side', [moved(lambda u, v: 8.0 < u < 20.5 and v < 21.0, 0, -1)], eye=False)))
     tex.append(('side_look', build('side', [moved(lambda u, v: u > 25.0, 0, -1)])))
@@ -4341,13 +4346,16 @@ clip curl_out once fps=5 : lie_blink crouch
 clip side loop fps=2 : side*3 side2*3 side*3 side2*3 side*3 side2*3 side*3 side2*3 side*3 side2*3 side_look*3 side*3 side2*3 side*3 side2*3
 clip side_in once fps=5 : crouch crouch lie_blink
 clip side_out once fps=5 : lie_blink crouch
+clip roll loop fps=6 : roll roll2 roll roll3 roll2 roll roll3 roll*3 roll2 roll3 roll2 roll*2 roll3 roll roll2 roll*4
+clip roll_in once fps=5 : crouch lie_blink side
+clip roll_out once fps=7 : side lie_blink crouch stand shake1 shake2 shake1 shake2 shake1 shake2 stand
 clip call loop fps=6 : stand whistle*2 whistle2 whistle whistle2 whistle*3 whistle2 whistle*2 whistle2 whistle*2 stand
 """
     profile = """creature
   move ground
   lane 0.3
   speed walk=15 run=60
-  anim idle=idle|wag|sniffair|lookback|idle|pant move=walk run=run look=look|howl|lookback|look alert=alert sniff=sniff eat=eat rest=sleep|lie|sleep|sit|curl heap=curl|side|curl|sleep sit=sit groom=scratch|stretch|scratch|stretch|shake play=play|pounce|play call=call
+  anim idle=idle|wag|sniffair|lookback|idle|pant move=walk run=run look=look|howl|lookback|look alert=alert sniff=sniff eat=eat rest=sleep|lie|sleep|sit|curl heap=curl|side|curl|sleep sit=sit groom=scratch|stretch|scratch|stretch|shake play=play|pounce|play call=call roll=roll
   intents wander=3 forage=2 sniff=3 look=3 rest=4 groom=2 chase=2.2 frolic=2 follow=2 leave=1 call=2
   shelter rain            # goes under big leaves when it rains
   rest_time 10 35

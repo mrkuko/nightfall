@@ -16,7 +16,7 @@
 static const char *ANIM_NAMES[A_COUNT] = {
     "idle", "move", "run", "look", "alert", "eat", "groom", "rest", "freeze", "sniff",
     "climb", "climb_down", "appear", "vanish", "sit",
-    "hang", "land", "takeoff", "hollow", "hollow_peek", "cling", "play", "swoop", "strike", "carry", "call", "heap"
+    "hang", "land", "takeoff", "hollow", "hollow_peek", "cling", "play", "swoop", "strike", "carry", "call", "heap", "roll"
 };
 
 static const char *INTENT_NAMES[IN_COUNT] = {
@@ -969,6 +969,15 @@ static void plan_intent(world_t *w, actor_t *a, int in)
         break;
     case IN_GROOM:
         if (land_first(w, a) < 0) { plan_intent(w, a, IN_WANDER); return; }
+        if (ground && has_anim(a, A_ROLL) && rng_chance(&w->rng, 0.35f)) {
+            /* it smells something on the ground and rolls in it: lies down, onto its back, legs up, wriggles; getting
+             * up it shakes itself off (in the clip's `_out`) */
+            push_anim(a, A_SNIFF, rng_range(&w->rng, 1.0f, 2.0f));
+            push_anim(a, A_ROLL, rng_range(&w->rng, 3.0f, 5.5f));
+            push_anim(a, A_IDLE, rng_range(&w->rng, 1.0f, 2.0f));
+            world_log(w, "%s#%u rolls on its back", a->spr->name, a->id);
+            break;
+        }
         push_anim(a, A_GROOM, rng_range(&w->rng, 2.0f, 4.5f));
         break;
     case IN_REST:
