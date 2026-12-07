@@ -19,7 +19,7 @@
  *   --weather-time M    about how long one weather lasts in minutes (default 6, random 0.6–1.4 ×, 0 = no weather)
  *   --grass-density F   foreground plant density (1 = default, 2 = twice as dense, 0.5 = sparser)
  *   --grass-spread F    randomness of the gaps between plants (0 = even, 1 = default, 2 = clumpy)
- *   --grass-zspread F   depth of the foreground (0 = one layer, 1 = default strip, 2 = half way down the dirt, 3+ = down to the bottom edge)
+ *   --grass-zspread F   depth of the foreground (0 = one layer, 1 = a strip by the ground, 2 = half way down the dirt, 3+ = down to the bottom edge, the default)
  *   --assets DIR    load assets from a directory (instead of the embedded ones; 'r' = reload)
  *   --filter X      (sheet) only shapes whose name/tag matches X
  *   --depth         (sheet) depth view
@@ -65,7 +65,7 @@ static void usage(void)
            "  --spawn-rate NAME=F [NAME=F ...] override spawn chances (biome chances sum to 1)\n"
            "  --grass-density F                foreground plant density (default 1)\n"
            "  --grass-spread F                 randomness of the gaps between plants (default 1)\n"
-           "  --grass-zspread F                depth of the foreground: 2 = half way down the dirt, 3+ = to the bottom (default 1)\n"
+           "  --grass-zspread F                depth of the foreground: 1 = a strip by the ground, 2 = half way down the dirt, 3+ = to the bottom (default 3)\n"
            "\n"
            "authoring:\n"
            "  --assets DIR                     load .spr assets from DIR instead of the built-in ones\n"

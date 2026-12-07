@@ -38,7 +38,7 @@ static struct {
     DWORD mode, w, h;
     DWORD scene_min;                                /* a new scene every N minutes, 0 = never change */
     DWORD weather_min;                              /* about how long one weather lasts, minutes, 0 = no weather */
-    char density[16], spread[16], zspread[16];      /* foreground plants, 1 = default */
+    char density[16], spread[16], zspread[16];      /* foreground plants (default 1, 1, 3) */
     char biome[48];                                 /* auto | off | NAME */
     char rates[160];                                /* "rabbit=0 dhole=0.2": spawn chance per species */
 } g_cfg = { 1, 0, 300, 10, 6, "1", "1", "1", "auto", "" };
@@ -150,7 +150,7 @@ static void apply_scene_options(void)
     g_weather_minutes = (float)g_cfg.weather_min;
     g_fg_density = fval(g_cfg.density, 1.0f, 0.05f);
     g_fg_spread = fval(g_cfg.spread, 1.0f, 0.0f);
-    g_fg_zspread = fval(g_cfg.zspread, 1.0f, 0.0f);
+    g_fg_zspread = fval(g_cfg.zspread, 3.0f, 0.0f);
     g_biome_arg = g_cfg.biome[0] ? g_cfg.biome : "auto";
     char buf[sizeof g_cfg.rates];
     lstrcpynA(buf, g_cfg.rates, sizeof buf);
@@ -215,14 +215,14 @@ static void run_settings(HINSTANCE inst)
     CTL("EDIT", "", WS_BORDER | ES_NUMBER | WS_TABSTOP, 208, 73, 60, 24, ID_H);
     CTL("STATIC", "Width 0 = follow the screen's aspect. Default 0 x 300. Bigger = finer pixels.", 0, 36, 104, 380, 20, 0);
 
-    CTL("STATIC", "Foreground plants (the grass, ferns and flowers in front). 1 = default:", 0, 14, 140, 400, 20, 0);
+    CTL("STATIC", "Foreground plants (the grass, ferns and flowers in front). Empty = default:", 0, 14, 140, 400, 20, 0);
     CTL("STATIC", "Density", 0, 36, 168, 50, 20, 0);
     CTL("EDIT", "", TXT, 90, 165, 50, 24, ID_GD);
     CTL("STATIC", "Spread", 0, 156, 168, 50, 20, 0);
     CTL("EDIT", "", TXT, 210, 165, 50, 24, ID_GS);
     CTL("STATIC", "Depth", 0, 276, 168, 44, 20, 0);
     CTL("EDIT", "", TXT, 324, 165, 50, 24, ID_GZ);
-    CTL("STATIC", "Density: how many plants. 0.5 = half as many, 2 = twice as many.\nSpread: how uneven the gaps are. 0 = evenly spaced, 2 = clumpy.\nDepth: 1 = a strip by the ground, 2 = half way down, 3 = to the bottom.", 0, 36, 194, 380, 50, 0);
+    CTL("STATIC", "Density: how many plants. 0.5 = half as many, 2 = twice as many.\nSpread: how uneven the gaps are. 0 = evenly spaced, 2 = clumpy.\nDepth: 1 = a strip by the ground, 2 = half way down, 3 = to the bottom (default).", 0, 36, 194, 380, 50, 0);
 
     CTL("STATIC", "Biome", 0, 14, 258, 70, 20, 0);
     CTL("EDIT", "", TXT, 90, 255, 120, 24, ID_BIOME);

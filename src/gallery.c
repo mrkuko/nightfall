@@ -649,8 +649,9 @@ static int too_close(const float *xs, int n, float x, float d)
     return 0;
 }
 
-/* Foreground tuning (--grass-density, --grass-spread, --grass-zspread); 1.0 = default look. */
-float g_fg_density = 1.0f, g_fg_spread = 1.0f, g_fg_zspread = 1.0f;
+/* Foreground tuning (--grass-density, --grass-spread, --grass-zspread); the defaults: density and spread 1, the plants
+ * (and the ground the creatures walk on) reach down to the bottom edge (zspread 3). */
+float g_fg_density = 1.0f, g_fg_spread = 1.0f, g_fg_zspread = 3.0f;
 
 /* Gap to the next foreground plant: [lo, hi] scaled by 1/density; spread scales the randomness around the mean. */
 static float fg_gap(rng_t *r, float lo, float hi)
