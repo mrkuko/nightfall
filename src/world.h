@@ -130,14 +130,14 @@ enum {
     A_IDLE, A_MOVE, A_RUN, A_LOOK, A_ALERT, A_EAT, A_GROOM, A_REST, A_FREEZE, A_SNIFF,
     A_CLIMB, A_CLIMB_DOWN, A_APPEAR, A_VANISH, A_SIT,
     A_HANG, A_LAND, A_TAKEOFF, A_HOLLOW, A_HOLLOW_PEEK, A_CLING, A_PLAY,
-    A_SWOOP, A_STRIKE, A_CARRY, A_CALL, A_HEAP, A_ROLL, A_COUNT
+    A_SWOOP, A_STRIKE, A_CARRY, A_CALL, A_HEAP, A_ROLL, A_DRINK, A_COUNT
 };
 
 /* intents */
 enum {
     IN_NONE, IN_WANDER, IN_FORAGE, IN_LOOK, IN_GROOM, IN_REST, IN_HIDE, IN_PEEK, IN_LEAVE,
     IN_CLIMB, IN_PERCH, IN_FLEE, IN_FOLLOW, IN_WATCH, IN_PASS, IN_HOVER, IN_SNIFF, IN_EMERGE,
-    IN_VANISH, IN_ROOST, IN_CHASE, IN_FROLIC, IN_HUNT, IN_SHELTER, IN_WALLOW, IN_DIG, IN_BEDDING, IN_CALL, IN_COUNT
+    IN_VANISH, IN_ROOST, IN_CHASE, IN_FROLIC, IN_HUNT, IN_SHELTER, IN_WALLOW, IN_DIG, IN_BEDDING, IN_CALL, IN_DRINK, IN_COUNT
 };
 
 /* plan steps */
@@ -165,6 +165,7 @@ enum {
     ST_DIG,         /* (badger) digs a new sett with its mouth at x, tunnel going the way of `z` (+1/-1), for dur seconds */
     ST_BEDDING,     /* (badger) rakes bedding together at x for dur s, shuffles backwards with it to sett `place`, takes it down rump first */
     ST_CALL,        /* (pack) calls the others for dur s: the members on the screen turn to it and come; alone, one may answer from off the screen */
+    ST_DRINK,       /* drinks from puddle object `place` for dur s (rings on the water at its mouth; y = time to the next) */
     ST_DESPAWN
 };
 
@@ -192,6 +193,7 @@ typedef struct {
     char  scares[128];
     int   attracted_glow;
     int   head_dx, head_dy;     /* head point relative to the anchor (peeking) */
+    int   mouth_dx, mouth_dy;   /* "point mouth": the mouth in the drinking pose relative to the anchor (0 0 = not given) */
     float rest_min, rest_max;   /* how long a rest lasts (s) */
     int   pack;                 /* lives in a pack of up to this many ("pack N"), 0 = alone: looks for the others */
     char  chases[128];          /* " rabbit mouse " — runs after them out of curiosity */

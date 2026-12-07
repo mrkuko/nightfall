@@ -16,12 +16,12 @@
 static const char *ANIM_NAMES[A_COUNT] = {
     "idle", "move", "run", "look", "alert", "eat", "groom", "rest", "freeze", "sniff",
     "climb", "climb_down", "appear", "vanish", "sit",
-    "hang", "land", "takeoff", "hollow", "hollow_peek", "cling", "play", "swoop", "strike", "carry", "call", "heap", "roll"
+    "hang", "land", "takeoff", "hollow", "hollow_peek", "cling", "play", "swoop", "strike", "carry", "call", "heap", "roll", "drink"
 };
 
 static const char *INTENT_NAMES[IN_COUNT] = {
     "none", "wander", "forage", "look", "groom", "rest", "hide", "peek", "leave",
-    "climb", "perch", "flee", "follow", "watch", "pass", "hover", "sniff", "emerge", "vanish", "roost", "chase", "frolic", "hunt", "shelter", "wallow", "dig", "bedding", "call"
+    "climb", "perch", "flee", "follow", "watch", "pass", "hover", "sniff", "emerge", "vanish", "roost", "chase", "frolic", "hunt", "shelter", "wallow", "dig", "bedding", "call", "drink"
 };
 
 const char *intent_name(int i) { return (i >= 0 && i < IN_COUNT) ? INTENT_NAMES[i] : "?"; }
@@ -134,6 +134,7 @@ void profile_parse(const sprite_t *s, profile_t *p)
     if ((v = sprite_prop(s, "scares"))) snprintf(p->scares, sizeof p->scares, " %s ", v);
     p->attracted_glow = (v = sprite_prop(s, "attracted")) && strstr(v, "glow");
     if ((v = sprite_prop(s, "point.head"))) sscanf(v, "%d %d", &p->head_dx, &p->head_dy);
+    if ((v = sprite_prop(s, "point.mouth"))) sscanf(v, "%d %d", &p->mouth_dx, &p->mouth_dy);
 }
 
 /* ------------------------------------------------------------------ */
@@ -1347,6 +1348,42 @@ static void plan_intent(world_t *w, actor_t *a, int in)
         world_log(w, "%s#%u heads for the mud", a->spr->name, a->id);
         break;
     }
+    case IN_DRINK: {
+        /* a drink: to the edge of the puddle on its own side, standing so that its mouth reaches over the water, then
+         * sips (rings spread from its mouth) with a look round between them */
+        int pi = find_puddle(w, a);
+        if (pi < 0 || !ground) { plan_intent(w, a, IN_WANDER); return; }
+        const object_t *o = &w->obj[pi];
+        float md = a->prof.mouth_dx > 0 ? (float)a->prof.mouth_dx : 8.0f;
+        int left = a->x < o->x;
+        for (int k = 0; k < 2; k++) {
+            float sx = left ? (float)o->bx0 + rng_range(&w->rng, 2.0f, 4.0f) - md : (float)o->bx1 - rng_range(&w->rng, 2.0f, 4.0f) + md;
+            if (sx >= 10.0f && sx <= (float)w->w - 10.0f) break;
+            left = !left;                                  /* no room on this side (the screen edge): the other one */
+        }
+        float nx = left ? (float)o->bx0 + 3.0f : (float)o->bx1 - 3.0f;
+        float sx = nx + (left ? -md : md);
+        /* the depth: its mouth (point mouth, in the drinking pose) at the middle of the water, so it stands a little
+         * in front of the puddle with the head bent down into it */
+        const frame_t *pf = &o->spr->frames[0];
+        float mid = o->y - (float)(pf->h - 1) * 0.5f;
+        float feet = mid - (float)(a->prof.mouth_dx > 0 ? a->prof.mouth_dy : -4);
+        int z = clampi(w->ground_z + (int)lroundf((feet - world_ground(w, sx)) / 0.3f), w->ground_z, w->ground_z + 40);
+        if (z <= o->z) z = o->z + 1;
+        a->lane_z = z;
+        plan_ground_move(w, a, clampf(sx, 10.0f, (float)w->w - 10.0f), 0, z);
+        s = plan_push(a, ST_FACE);
+        if (s) s->x = nx;
+        int sips = rng_chance(&w->rng, 0.5f) ? 3 : 2;
+        for (int k = 0; k < sips; k++) {
+            if (k) push_anim(a, A_ALERT, rng_range(&w->rng, 0.8f, 1.8f));       /* head up between the sips (standing) */
+            s = plan_push(a, ST_DRINK);
+            if (s) { s->place = pi; s->dur = rng_range(&w->rng, 2.0f, 3.5f); s->y = 0.3f; }
+        }
+        push_anim(a, A_LOOK, rng_range(&w->rng, 1.0f, 2.0f));
+        world_log(w, "%s#%u drinks at the puddle (x %d-%d)", a->spr->name, a->id, o->bx0, o->bx1);
+        break;
+    }
     case IN_SHELTER: {
         /* rain: to the nearest free spot under big leaves, lie down there until it stops, then shake off */
         int pi = find_shelter(w, a, 400.0f);
@@ -1431,6 +1468,9 @@ static void choose_intent(world_t *w, actor_t *a)
         score[IN_SHELTER] = (p->shelter && g && rain > 0.2f && find_shelter(w, a, 400.0f) >= 0) ? 4.0f + rain * 8.0f : 0.0f;
         if (!g || find_puddle(w, a) < 0) score[IN_WALLOW] = 0;
         else score[IN_WALLOW] *= 1.0f + w->wx.wet * 2.0f;          /* fresh mud after the rain */
+        /* a drink: more likely when it is tired (after running about) */
+        if (!g || !has_anim(a, A_DRINK) || a->fear > 0.3f || find_puddle(w, a) < 0) score[IN_DRINK] = 0;
+        else score[IN_DRINK] *= 0.6f + a->fatigue;
         /* badger: a new sett, bedding for one it has */
         if (!p->digs || !g || a->fear > 0.3f || rain > 0.3f || !sett_spot(w, a, NULL, NULL)) score[IN_DIG] = 0;
         if (!g || a->fear > 0.3f || rain > 0.3f || bedding_sett(w, a) < 0) score[IN_BEDDING] = 0;
@@ -1810,6 +1850,21 @@ static int exec_step(world_t *w, actor_t *a, step_t *s, float dt)
         set_anim(a, A_CALL);
         /* once per call (`place` marks it done: an interruption, e.g. turning to a sound, restarts the step) */
         if (first && s->place < 0) { pack_answer(w, a); s->place = 1; }
+        return a->step_t >= s->dur;
+    case ST_DRINK:
+        set_anim(a, A_DRINK);
+        if (s->place >= 0 && s->place < w->nobj && !in_transition(a)) {
+            /* each sip: a ring spreading on the water from its mouth */
+            const object_t *o = &w->obj[s->place];
+            s->y -= dt;
+            if (s->y <= 0) {
+                s->y = rng_range(&w->rng, 0.5f, 1.1f);
+                float mx = a->x + (float)(a->facing * (a->prof.mouth_dx > 0 ? a->prof.mouth_dx : 8));
+                float top = o->y - (float)o->spr->frames[0].h + 2.0f;
+                float my = clampf(a->y + (float)(a->prof.mouth_dx > 0 ? a->prof.mouth_dy : -4) + 1.0f, top, o->y - 1.0f);
+                if (mx >= (float)o->bx0 + 1.0f && mx <= (float)o->bx1 - 1.0f) weather_ring(w, mx, my, o->z + 1);
+            }
+        }
         return a->step_t >= s->dur;
     case ST_ANIM:
         set_anim(a, s->anim);

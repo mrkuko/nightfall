@@ -4349,14 +4349,15 @@ clip side_out once fps=5 : lie_blink crouch
 clip roll loop fps=6 : roll roll2 roll roll3 roll2 roll roll3 roll*3 roll2 roll3 roll2 roll*2 roll3 roll roll2 roll*4
 clip roll_in once fps=5 : crouch lie_blink side
 clip roll_out once fps=7 : side lie_blink crouch stand shake1 shake2 shake1 shake2 shake1 shake2 stand
+clip drink loop fps=5 : drink drink2 drink drink drink2 drink drink2 drink*2 drink2 drink drink drink2
 clip call loop fps=6 : stand whistle*2 whistle2 whistle whistle2 whistle*3 whistle2 whistle*2 whistle2 whistle*2 stand
 """
     profile = """creature
   move ground
   lane 0.3
   speed walk=15 run=60
-  anim idle=idle|wag|sniffair|lookback|idle|pant move=walk run=run look=look|howl|lookback|look alert=alert sniff=sniff eat=eat rest=sleep|lie|sleep|sit|curl heap=curl|side|curl|sleep sit=sit groom=scratch|stretch|scratch|stretch|shake play=play|pounce|play call=call roll=roll
-  intents wander=3 forage=2 sniff=3 look=3 rest=4 groom=2 chase=2.2 frolic=2 follow=2 leave=1 call=2
+  anim idle=idle|wag|sniffair|lookback|idle|pant move=walk run=run look=look|howl|lookback|look alert=alert sniff=sniff eat=eat rest=sleep|lie|sleep|sit|curl heap=curl|side|curl|sleep sit=sit groom=scratch|stretch|scratch|stretch|shake play=play|pounce|play call=call roll=roll drink=drink
+  intents wander=3 forage=2 sniff=3 look=3 rest=4 groom=2 chase=2.2 frolic=2 follow=2 leave=1 call=2 drink=1.5
   shelter rain            # goes under big leaves when it rains
   rest_time 10 35
   chases rabbit squirrel mouse mole frog hedgehog dormouse
@@ -4370,6 +4371,10 @@ clip call loop fps=6 : stand whistle*2 whistle2 whistle whistle2 whistle*3 whist
 end
 end
 """
+    # where the mouth is in the drinking pose (the nose pixel of `drink`): the rings on the water spread from there
+    nose = [(X, Y) for Y, row in enumerate(dict(tex)['drink']) for X, e in enumerate(row) if e and e[0] == 'nose']
+    assert nose, 'no nose in drink'
+    profile = profile.replace('  point head 12 -18\n', '  point head 12 -18\n  point mouth %d %d\n' % (nose[0][0] - OX, nose[0][1] - OY))
     emit_textured(out, header, tex, dict(body=(24, ''), hi=(5, ''), near=(7, ' z+1'), far=(6, ' z-2')),
                   dict(pupil=('e', '140a06'), nose=('N', '120c0a'), mouth=('n', '1a100c'), tongue=('r', 'c8605a')),
                   clips, profile)

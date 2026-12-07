@@ -65,6 +65,7 @@ creature                  # CREATURE PROFILE for the intent system
   digs sett               # (badger) digs its own burrows (intent `dig`), `homes sett` = hides and lives in them
   attracted glow          # (moth) flies towards light
   point head 7 -10        # head point relative to the anchor (peeking out of openings)
+  point mouth 16 -6       # the mouth in the drinking pose relative to the anchor (intent `drink`)
 end
 end
 ```
@@ -117,11 +118,12 @@ once when the creature leaves `X` (getting up). The creature does not move while
 | `swoop`, `strike`, `carry` | stooping on prey (a dive pose), the strike with spread talons, flying away with the catch in the talons (owl) |
 | `call` | calling the pack (dhole: the neck stretched up, whistling); without it `look` |
 | `heap` | asleep close beside the others of a pack (curled up, on its side); without it `rest` |
+| `drink` | drinking from a puddle, head down (lapping) |
 | `roll` | rolling on its back in something it smelled (legs up, wriggling); its `_out` gets up and shakes; a creature with it rolls in about a third of its `groom` |
 
 ## Intents (`intents`)
 
-`wander forage look groom rest hide peek leave climb perch flee follow watch pass hover sniff emerge vanish roost chase frolic hunt shelter wallow dig bedding call`
+`wander forage look groom rest hide peek leave climb perch flee follow watch pass hover sniff emerge vanish roost chase frolic hunt shelter wallow dig bedding call drink`
 
 `roost` = settle down: a creature with a `hollow` animation flies into a free visible hollow, a creature with `hang` hangs under a branch (it reserves the spot so that two do not hang in the same place).
 
@@ -133,6 +135,8 @@ once when the creature leaves `X` (getting up). The creature does not move while
 40–75 px from the mouth on the spoil heap's side, facing away from the sett, rakes dry grass and leaves to its chest
 (`rake`), then shuffles backwards with the bundle held under its chin (`haul`, with short rests `haul_rest`) and takes it
 down the sett rump first (`back_in`), where it sleeps for a while. More likely when it is tired; not in rain or when afraid.
+
+`drink` = (a creature with a `drink` clip and a puddle on the screen, not afraid) it goes to the edge of the puddle on its own side and stands so that its mouth (`point mouth`) reaches over the water, a little in front of the puddle, then drinks in 2–3 sips of 2–3.5 s with its head up (`alert`) between them; every sip sends a ring over the water from its mouth. More likely when it is tired.
 
 `shelter` = (a creature with `shelter rain`) when it rains where it stands, it goes (runs, in heavy rain) to the nearest free spot under big leaves (a `point.shelterN` of a plant such as butterbur), lies down there until it has been dry for a few seconds, then shakes itself off (`groom`) and looks around. It also breaks off a calm activity when the rain reaches it. In fog creatures see a predator later (the danger radius shrinks to about a third in thick fog) and notice whom they chase only nearby; a bird of prey hunts by ear: only prey that moves, sniffs or eats, not too far away.
 
