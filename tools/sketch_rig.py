@@ -4356,7 +4356,7 @@ clip call loop fps=6 : stand whistle*2 whistle2 whistle whistle2 whistle*3 whist
   move ground
   lane 0.3
   speed walk=15 run=60
-  anim idle=idle|wag|sniffair|lookback|idle|pant move=walk run=run look=look|howl|lookback|look alert=alert sniff=sniff eat=eat rest=sleep|lie|sleep|sit|curl heap=curl|side|curl|sleep sit=sit groom=scratch|stretch|scratch|stretch|shake play=play|pounce|play call=call roll=roll drink=drink
+  anim idle=idle|wag|sniffair|lookback|idle|pant move=walk run=run look=look|howl|lookback|look alert=alert sniff=sniff eat=eat rest=sleep|lie|sleep|sit|curl heap=curl|side|curl|sleep sit=sit groom=scratch|stretch|scratch|stretch|shake play=play|pounce|play call=call roll=roll drink=drink carry=carry
   intents wander=3 forage=2 sniff=3 look=3 rest=4 groom=2 chase=2.2 frolic=2 follow=2 leave=1 call=2 drink=1.5
   shelter rain            # goes under big leaves when it rains
   rest_time 10 35
@@ -4372,9 +4372,13 @@ end
 end
 """
     # where the mouth is in the drinking pose (the nose pixel of `drink`): the rings on the water spread from there
-    nose = [(X, Y) for Y, row in enumerate(dict(tex)['drink']) for X, e in enumerate(row) if e and e[0] == 'nose']
-    assert nose, 'no nose in drink'
-    profile = profile.replace('  point head 12 -18\n', '  point head 12 -18\n  point mouth %d %d\n' % (nose[0][0] - OX, nose[0][1] - OY))
+    # (and where carried meat hangs: the nose when it walks / stands, and in the `carry` pose)
+    def nose_of(name):
+        nose = [(X, Y) for Y, row in enumerate(dict(tex)[name]) for X, e in enumerate(row) if e and e[0] == 'nose']
+        assert nose, 'no nose in ' + name
+        return nose[0][0] - OX, nose[0][1] - OY
+    profile = profile.replace('  point head 12 -18\n', '  point head 12 -18\n  point mouth %d %d\n  point carry %d %d\n  point hold %d %d\n'
+                              % (nose_of('drink') + nose_of('stand') + nose_of('carry')))
     emit_textured(out, header, tex, dict(body=(24, ''), hi=(5, ''), near=(7, ' z+1'), far=(6, ' z-2')),
                   dict(pupil=('e', '140a06'), nose=('N', '120c0a'), mouth=('n', '1a100c'), tongue=('r', 'c8605a')),
                   clips, profile)

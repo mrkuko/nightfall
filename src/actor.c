@@ -135,6 +135,8 @@ void profile_parse(const sprite_t *s, profile_t *p)
     p->attracted_glow = (v = sprite_prop(s, "attracted")) && strstr(v, "glow");
     if ((v = sprite_prop(s, "point.head"))) sscanf(v, "%d %d", &p->head_dx, &p->head_dy);
     if ((v = sprite_prop(s, "point.mouth"))) sscanf(v, "%d %d", &p->mouth_dx, &p->mouth_dy);
+    if ((v = sprite_prop(s, "point.carry"))) sscanf(v, "%d %d", &p->carry_dx, &p->carry_dy);
+    if ((v = sprite_prop(s, "point.hold"))) sscanf(v, "%d %d", &p->hold_dx, &p->hold_dy);
 }
 
 /* ------------------------------------------------------------------ */
@@ -158,6 +160,9 @@ static int clip_is(const actor_t *a, int c)
 
 static void set_anim(actor_t *a, int anim)
 {
+    /* with meat in its mouth it stands holding it (head up) instead of idling or looking round */
+    if (a->meat && (anim == A_IDLE || anim == A_LOOK || anim == A_ALERT) && a->prof.anim[A_CARRY] != a->prof.anim[A_IDLE])
+        anim = A_CARRY;
     int n = a->prof.nvar[anim];
     int c = a->prof.anim[anim];
     if (n > 1) {
@@ -1662,9 +1667,79 @@ static int find_puddle(const world_t *w, const actor_t *a)
     return best;
 }
 
+/* ------------------------------------------------------------------ */
+/* meat                                                                */
+/* ------------------------------------------------------------------ */
+
+int meat_add(world_t *w, float x, float y, int z, int bites)
+{
+    for (int m = 0; m < MAX_MEAT; m++) {
+        if (w->meat[m].used) continue;
+        int oi = world_add_object(w, "meat", x, y, z, rng_chance(&w->rng, 0.5f), rng_next(&w->rng) | 1);
+        if (oi < 0) return -1;
+        w->meat[m].used = 1;
+        w->meat[m].obj = oi;
+        w->meat[m].left = w->meat[m].total = (float)bites;
+        w->meat[m].carrier = 0;
+        return m;
+    }
+    return -1;
+}
+
+void actor_take_meat(world_t *w, actor_t *a, int m)
+{
+    if (m < 0 || m >= MAX_MEAT || !w->meat[m].used) return;
+    w->meat[m].carrier = actor_index(w, a) + 1;
+    a->meat = m + 1;
+}
+
+/* Where carried meat hangs: from the mouth of the pose it shows (standing holding it, or walking). */
+static void meat_follow(world_t *w, actor_t *a)
+{
+    meat_t *m = &w->meat[a->meat - 1];
+    int hold = a->anim == A_CARRY && a->prof.hold_dx;
+    float dx = (float)(hold ? a->prof.hold_dx : a->prof.carry_dx), dy = (float)(hold ? a->prof.hold_dy : a->prof.carry_dy);
+    object_t *o = &w->obj[m->obj];
+    o->flip = a->facing < 0;
+    world_move_object(w, m->obj, a->x + (float)a->facing * (dx + 1.0f), a->y + dy + 3.0f, (int)a->zf + 2);
+}
+
+/* It lets go of its meat: it falls to the ground in front of it. */
+static void meat_drop(world_t *w, actor_t *a)
+{
+    if (!a->meat) return;
+    meat_t *m = &w->meat[a->meat - 1];
+    a->meat = 0;
+    m->carrier = 0;
+    float x = a->x + (float)a->facing * (float)(a->prof.carry_dx + 1);
+    if (x < 2.0f || x > (float)w->w - 2.0f) {       /* carried off the screen: gone with it */
+        world_set_object_base(w, m->obj, "gone");
+        m->used = 0;
+        return;
+    }
+    world_move_object(w, m->obj, x, world_ground_at(w, x, a->zf) + 1.0f, (int)a->zf + 1);
+}
+
+/* One bite: the meat gets smaller (four sizes), eaten up it is gone. Returns 1 when nothing is left. */
+static int meat_bite(world_t *w, int mi)
+{
+    meat_t *m = &w->meat[mi];
+    if (!m->used) return 1;
+    m->left -= 1.0f;
+    if (m->left <= 0.0f) {
+        world_set_object_base(w, m->obj, "gone");
+        m->used = 0;
+        return 1;
+    }
+    float f = m->left / m->total;
+    world_set_object_base(w, m->obj, f > 0.75f ? "idle" : f > 0.5f ? "bite1" : f > 0.25f ? "bite2" : "bite3");
+    return 0;
+}
+
 /* Takes the creature out of the scene (it left, or it was caught). */
 static void remove_actor(world_t *w, actor_t *a)
 {
+    meat_drop(w, a);
     if (a->place >= 0) w->place[a->place].occupant = -1;
     for (int i = 0; i < w->nplace; i++)
         if (w->place[i].occupant == actor_index(w, a)) w->place[i].occupant = -1;
@@ -1866,6 +1941,25 @@ static int exec_step(world_t *w, actor_t *a, step_t *s, float dt)
             }
         }
         return a->step_t >= s->dur;
+    case ST_DROP:
+        meat_drop(w, a);
+        return 1;
+    case ST_FEED: {
+        /* eating from the meat: head down at it, a bite every second or so */
+        if (s->place < 0 || s->place >= MAX_MEAT || !w->meat[s->place].used) return 1;
+        set_anim(a, A_EAT);
+        if (in_transition(a)) return 0;
+        if (first) s->y = rng_range(&w->rng, 0.6f, 1.2f);
+        s->y -= dt;
+        if (s->y <= 0) {
+            s->y = rng_range(&w->rng, 0.9f, 1.6f);
+            if (meat_bite(w, s->place)) {
+                world_log(w, "%s#%u eats the last of the meat", a->spr->name, a->id);
+                return 1;
+            }
+        }
+        return a->step_t >= s->dur;
+    }
     case ST_ANIM:
         set_anim(a, s->anim);
         if (s->dur > 0) return a->step_t >= s->dur;
@@ -2623,6 +2717,7 @@ void actor_update(world_t *w, actor_t *a, float dt)
     /* on the ground the screen row follows the depth (depth changes walk forward / back) */
     if (a->nav == NAV_GROUND && !a->hidden && a->path < 0 && !leaping)
         a->y = approach(a->y, world_ground_at(w, a->x, a->zf), dt * 30.0f);
+    if (a->meat) meat_follow(w, a);
 }
 
 /* ------------------------------------------------------------------ */

@@ -66,6 +66,8 @@ creature                  # CREATURE PROFILE for the intent system
   attracted glow          # (moth) flies towards light
   point head 7 -10        # head point relative to the anchor (peeking out of openings)
   point mouth 16 -6       # the mouth in the drinking pose relative to the anchor (intent `drink`)
+  point carry 16 -17      # the mouth when it walks / stands: carried meat hangs here
+  point hold 17 -18       # the mouth in its `carry` pose (standing with the meat, head up)
 end
 end
 ```
@@ -115,7 +117,7 @@ once when the creature leaves `X` (getting up). The creature does not move while
 | `appear`, `vanish` | appearing / vanishing (eyes in the dark) |
 | `hang`, `land`, `takeoff` | hanging head down, flipping over when landing, taking off (bat) |
 | `hollow`, `hollow_peek` | only the eyes in a hollow / head poking out (owl) |
-| `swoop`, `strike`, `carry` | stooping on prey (a dive pose), the strike with spread talons, flying away with the catch in the talons (owl) |
+| `swoop`, `strike`, `carry` | stooping on prey (a dive pose), the strike with spread talons, flying away with the catch in the talons (owl); on the ground `carry` = standing with meat in the mouth (dhole), shown instead of `idle` / `look` / `alert` while it carries it |
 | `call` | calling the pack (dhole: the neck stretched up, whistling); without it `look` |
 | `heap` | asleep close beside the others of a pack (curled up, on its side); without it `rest` |
 | `drink` | drinking from a puddle, head down (lapping) |

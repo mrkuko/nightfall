@@ -13,7 +13,10 @@
  * Dhole pack chase: a deer bursts in from one edge and runs flat out across the screen, a pack of 3–4 dholes
  * on its heels in a loose row (they share one target: each keeps its own place behind the deer, ST_PURSUE).
  * Dholes that were already on the screen watch the deer go by and fall in. Everything small that the dholes
- * frighten hides as the pack goes past; the deer and the pack leave over the other edge.
+ * frighten hides as the pack goes past; the deer and the pack leave over the other edge. Usually (2 in 3) the hunt
+ * was a success: half a minute or so later the pack comes back from that edge at a tired walk, the first one with the
+ * kill (a piece of meat) in its mouth; in the middle of the screen it puts it down, the others gather round it and
+ * they eat until it is gone.
  *
  * Ghost walk (vanishing footprints; any weather but rain, most often in fog): something nobody can see walks
  * slowly through the forest. The forest falls silent first (the curious turn to where it comes from, the timid
@@ -164,6 +167,8 @@ static int start_dholes(world_t *w)
     actor_script(w, deer, IN_FLEE, st, 2);
 
     e->kind = EV_DHOLES;
+    e->dphase = 0;
+    e->ddir = dir;
     e->t = 0;
     e->flash = 0;
     e->gone = 0;
@@ -211,8 +216,77 @@ static int start_dholes(world_t *w)
     return 1;
 }
 
+/* The pack comes back with its kill: from the edge the chase ran off at, at a walk and panting, the first one with
+ * the meat in its mouth. In the middle of the screen it puts it down, the others gather round it (on both sides, in
+ * front and behind) and they all eat - bite by bite the meat gets smaller until it is gone. */
+static void dholes_return(world_t *w, event_t *e)
+{
+    int n = rng_between(&e->rng, 2, DH_MAX_PACK);
+    float dir = -e->ddir;                                   /* the way they walk in */
+    float edge = e->ddir > 0 ? (float)w->w + 20.0f : -20.0f;
+    float cx = (float)w->w * rng_range(&e->rng, 0.35f, 0.65f);
+    int lane = -1;
+    int m = -1;
+    float mx = cx;
+    for (int k = 0; k < n; k++) {
+        float x = edge - dir * (float)k * rng_range(&e->rng, 18.0f, 28.0f);
+        int i = actor_spawn(w, "dhole", x, 0, NAV_GROUND, lane < 0 ? w->ground_z + 8 : lane);
+        if (i < 0) break;
+        actor_t *a = &w->act[i];
+        if (lane < 0) {
+            lane = actor_pick_lane(w, &a->prof);
+            a->zf = (float)lane;
+            a->lane_z = lane;
+        }
+        a->facing = dir > 0 ? 1 : -1;
+        a->speed_mul = rng_range(&e->rng, 0.8f, 0.95f);   /* tired after the hunt */
+        step_t st[8];
+        memset(st, 0, sizeof st);
+        for (int j = 0; j < 8; j++) st[j].place = -1;
+        int ns = 0;
+        if (k == 0) {
+            /* the one with the kill: in, a moment holding it, down with it, and the first to eat */
+            float mdx = (float)(a->prof.carry_dx + 1);
+            mx = cx + dir * mdx;
+            m = meat_add(w, x, a->y, lane + 2, 3 * n + 2);
+            if (m >= 0) actor_take_meat(w, a, m);
+            st[ns].kind = ST_MOVE; st[ns].x = cx; st[ns].z = lane; ns++;
+            st[ns].kind = ST_ANIM; st[ns].anim = A_IDLE; st[ns].dur = rng_range(&e->rng, 1.0f, 2.0f); ns++;
+            st[ns].kind = ST_DROP; ns++;
+        } else {
+            /* the others round the meat: across from it, then behind / in front of the first one */
+            float md = a->prof.mouth_dx > 0 ? (float)a->prof.mouth_dx : 14.0f;
+            static const float side[3] = { 1.0f, -1.0f, 1.0f };
+            static const int dz[3] = { -3, 4, 5 };
+            float sx = mx + dir * side[k - 1] * (md + (k == 3 ? 6.0f : 0.0f));
+            int sz = lane + dz[k - 1];
+            st[ns].kind = ST_MOVE; st[ns].x = clampf(sx, 10.0f, (float)w->w - 10.0f); st[ns].z = sz; ns++;
+            st[ns].kind = ST_FACE; st[ns].x = mx; ns++;
+            st[ns].kind = ST_ANIM; st[ns].anim = A_IDLE; st[ns].dur = rng_range(&e->rng, 0.5f, 2.0f); ns++;
+        }
+        if (m >= 0) {
+            st[ns].kind = ST_FEED; st[ns].place = m; st[ns].dur = k == 0 ? 60.0f : rng_range(&e->rng, 8.0f, 20.0f); ns++;
+        }
+        st[ns].kind = ST_ANIM; st[ns].anim = A_IDLE; st[ns].dur = rng_range(&e->rng, 1.0f, 3.0f); ns++;
+        actor_script(w, a, IN_FOLLOW, st, ns);
+    }
+    world_log(w, "the dholes come back with their kill");
+}
+
 static void update_dholes(world_t *w, event_t *e, float dt)
 {
+    if (e->dphase == 1) {
+        /* the pack is away with the deer; after a while it may come back */
+        e->dwait -= dt;
+        if (e->dwait <= 0) {
+            dholes_return(w, e);
+            e->dphase = 0;
+            e->kind = EV_NONE;
+            e->n = 0;
+            e->next = rng_range(&e->rng, 180.0f, 420.0f);
+        }
+        return;
+    }
     e->t += dt;
     int live = 0;
     for (int k = 0; k < e->n; k++) {
@@ -227,8 +301,14 @@ static void update_dholes(world_t *w, event_t *e, float dt)
         world_log(w, "the chase is gone, the forest holds its breath");
     }
     if (!live || e->t > DH_TIMEOUT) {
-        e->kind = EV_NONE;
         e->n = 0;
+        if (e->gone && rng_chance(&e->rng, 0.65f)) {
+            /* the hunt was a success: in a while they bring the kill back */
+            e->dphase = 1;
+            e->dwait = rng_range(&e->rng, 25.0f, 50.0f);
+            return;
+        }
+        e->kind = EV_NONE;
         e->next = rng_range(&e->rng, 180.0f, 420.0f);
     }
 }

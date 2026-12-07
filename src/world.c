@@ -118,7 +118,7 @@ void world_move_object(world_t *w, int obj, float x, float y, int z)
     object_t *o = &w->obj[obj];
     o->x = x; o->y = y; o->z = z;
     object_bounds(o);
-    w->bake_ok = 0;
+    if (o->is_static) w->bake_ok = 0;           /* (an animated one is drawn every frame anyway: carried meat) */
 }
 
 int world_add_object(world_t *w, const char *sprite, float x, float y, int z, int flip, uint64_t seed)

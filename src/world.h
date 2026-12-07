@@ -166,6 +166,8 @@ enum {
     ST_BEDDING,     /* (badger) rakes bedding together at x for dur s, shuffles backwards with it to sett `place`, takes it down rump first */
     ST_CALL,        /* (pack) calls the others for dur s: the members on the screen turn to it and come; alone, one may answer from off the screen */
     ST_DRINK,       /* drinks from puddle object `place` for dur s (rings on the water at its mouth; y = time to the next) */
+    ST_DROP,        /* puts the meat it carries down in front of it */
+    ST_FEED,        /* eats from meat `place` for at most dur s (a bite every second or so, the meat shrinks; ends when it is gone) */
     ST_DESPAWN
 };
 
@@ -194,6 +196,8 @@ typedef struct {
     int   attracted_glow;
     int   head_dx, head_dy;     /* head point relative to the anchor (peeking) */
     int   mouth_dx, mouth_dy;   /* "point mouth": the mouth in the drinking pose relative to the anchor (0 0 = not given) */
+    int   carry_dx, carry_dy;   /* "point carry": the mouth when it walks / stands (where carried meat hangs) */
+    int   hold_dx, hold_dy;     /* "point hold": the mouth in the `carry` pose (standing, head up, holding it) */
     float rest_min, rest_max;   /* how long a rest lasts (s) */
     int   pack;                 /* lives in a pack of up to this many ("pack N"), 0 = alone: looks for the others */
     char  chases[128];          /* " rabbit mouse " — runs after them out of curiosity */
@@ -242,6 +246,7 @@ typedef struct {
     int        hold;            /* an event keeps it in place (it only bobs) */
     int        scripted;        /* an event drives it: no perception or own choices until its plan ends */
     int        ov_frame;        /* an event picks its frame: 1 + frame, 0 = the clip decides */
+    int        meat;            /* 1 + meat slot it carries in its mouth, 0 = none */
     uint32_t   id;
 } actor_t;
 
@@ -331,6 +336,9 @@ typedef struct {
     float    cx, cy;            /* centre of the swarm (where the flash is brightest) */
     float    flash;             /* 0..1 whole-scene flash */
     int      gone;              /* the fireflies have vanished */
+    /* dhole chase: after it the pack may come back with its kill (phase 1 = they are away, back in dwait s) */
+    int      dphase;
+    float    dwait, ddir;       /* ddir: the way the chase ran (+1 = to the right: they come back from the right) */
     /* ghost walk: something unseen walks slowly through the fog; only its footprints and the fog it parts show */
     float    gx, gz, gdir;      /* where it is (x, depth) and which way it walks */
     float    gfy;               /* y of its feet */
@@ -350,6 +358,15 @@ typedef struct {
     int      nprint;            /* footprints in use (when full, the oldest is reused) */
     rng_t    rng;
 } event_t;
+
+/* a piece of meat (object "meat"): carried in a mouth, then lying on the ground and eaten bite by bite */
+#define MAX_MEAT 4
+typedef struct {
+    int   used;
+    int   obj;                  /* the "meat" object (it stays, switched to its empty clip "gone" when eaten up) */
+    float left, total;          /* bites left / it had */
+    int   carrier;              /* 1 + actor carrying it, 0 = lying */
+} meat_t;
 
 typedef struct {
     int        w, h;            /* raster dimensions */
@@ -394,6 +411,7 @@ typedef struct {
     event_t    ev;
     /* director */
     int        rooted_ring;     /* which turned-earth patch is recycled next once there are enough */
+    meat_t     meat[MAX_MEAT];  /* pieces of meat (a dhole pack's kill): carried or lying, eaten bite by bite */
     float      next_spawn;
     int        population;
 } world_t;
@@ -467,6 +485,10 @@ void  weather_describe(const world_t *w, char *out, int cap);
 int   actor_spawn(world_t *w, const char *species, float x, float y, int nav, int lane_z);
 /* Spawns a creature directly in a hideout (bush, hollow) — it comes out according to its intent. */
 int   actor_spawn_hidden(world_t *w, const char *species, int place);
+/* A new piece of meat lying at (x, y, z) with this many bites, or -1 (no free slot). */
+int   meat_add(world_t *w, float x, float y, int z, int bites);
+/* The actor takes meat `m` in its mouth (it carries it until ST_DROP or it leaves the scene). */
+void  actor_take_meat(world_t *w, actor_t *a, int m);
 void  actor_update(world_t *w, actor_t *a, float dt);
 void  actor_set_intent(world_t *w, actor_t *a, int intent);
 /* An event takes the creature over: it runs these steps (the last one should be ST_DESPAWN), its own brain

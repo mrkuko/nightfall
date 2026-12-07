@@ -2514,6 +2514,53 @@ static void gen_brushwood(sprite_t *s, uint64_t seed)
     sprite_add_clip(s, "idle", CLIP_LOOP, 1, 0, &z0, 1);
 }
 
+/* meat: what is left of a dhole pack's kill - an irregular lump of dark red flesh, lit from above, darker
+ * underneath, a pale streak of fat, now and then a bone end sticking out. Clips: idle (whole), bite1 .. bite3
+ * (smaller and smaller as it is eaten), gone (nothing: eaten up). */
+static void gen_meat(sprite_t *s, uint64_t seed)
+{
+    rng_t r = rng_seed(seed);
+    enum { W = 14, H = 6, AX = 7 };
+    uint32_t ns = rng_u32(&r);
+    rgb_t flesh = vary(mkrgb(112, 30, 26), &r, 0.08f);
+    rgb_t under = mkrgb(52, 14, 12), fat = mkrgb(196, 150, 128), bone = mkrgb(214, 204, 178);
+    float rx0 = rng_range(&r, 4.0f, 5.0f), ry0 = rng_range(&r, 2.0f, 2.6f);
+    int bone_side = rng_chance(&r, 0.6f) ? (rng_chance(&r, 0.5f) ? -1 : 1) : 0;
+    float fat_x = rng_range(&r, -2.0f, 2.0f);
+    static const float size[4] = { 1.0f, 0.8f, 0.62f, 0.45f };
+    for (int k = 0; k < 4; k++) {
+        char name[8];
+        snprintf(name, sizeof name, "s%d", k);
+        frame_t *f = sprite_add_frame(s, name, W, H, AX, H - 1);
+        float rx = rx0 * size[k], ry = ry0 * (0.6f + 0.4f * size[k]);
+        float cy = (float)H - ry;                       /* lying on the ground */
+        for (int y = 0; y < H; y++)
+            for (int x = 0; x < W; x++) {
+                float dx = ((float)x + 0.5f - (float)AX) / rx, dy = ((float)y + 0.5f - cy) / ry;
+                float d = dx * dx + dy * dy + (vnoise2((float)x * 0.7f, (float)y * 0.9f, ns + (uint32_t)k) - 0.5f) * 0.7f;
+                if (d > 1.0f) continue;
+                float lit = clampf(0.5f - dy * 0.5f, 0.0f, 1.0f);   /* lit from above */
+                rgb_t c = rgb_mix(under, flesh, lit);
+                if (fabsf((float)x + 0.5f - (float)AX - fat_x * size[k]) < 0.8f && dy > -0.6f && dy < 0.5f) c = rgb_mix(c, fat, 0.55f);
+                if (hash2f(x, y + k * 17, ns) > 0.8f) c = rgb_add(c, 14);      /* wet glints, lumps */
+                cv_set(f, x, y, c, 0);
+            }
+        if (bone_side) {
+            /* the bone end: a pale shaft out of one side with a knob */
+            int bx = AX + bone_side * (int)ceilf(rx - 0.5f), by = H - 2;
+            for (int i = 0; i < 2; i++) cv_set(f, bx + bone_side * i, by, bone, 1);
+            cv_set(f, bx + bone_side * 2, by, rgb_scale(bone, 0.9f), 1);
+            cv_set(f, bx + bone_side * 2, by - 1, rgb_scale(bone, 0.8f), 1);
+        }
+        frame_rimlight(f, C_MOON, 0.15f);
+        int16_t fi = (int16_t)k;
+        sprite_add_clip(s, k ? (k == 1 ? "bite1" : k == 2 ? "bite2" : "bite3") : "idle", CLIP_LOOP, 1, 0, &fi, 1);
+    }
+    sprite_add_frame(s, "none", 1, 1, 0, 0);            /* eaten up: an empty frame */
+    int16_t none = 4;
+    sprite_add_clip(s, "gone", CLIP_LOOP, 1, 0, &none, 1);
+}
+
 /* puddle: a dark surface with a moon reflection that gently shimmers */
 static void gen_puddle(sprite_t *s, uint64_t seed)
 {
@@ -3023,6 +3070,7 @@ static const genreg_t GENS[] = {
     { "boulder",        gen_boulder,        "ground stone large perch" },
     { "brushwood",      gen_brushwood,      "ground hideout" },
     { "puddle",         gen_puddle,         "ground water" },
+    { "meat",           gen_meat,           "ground food" },
     { "moss_patch",     gen_moss_patch,     "ground small" },
     { "molehill",       gen_molehill,       "ground small" },
     { "rooted",         gen_rooted,         "ground small" },

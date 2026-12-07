@@ -2338,7 +2338,7 @@ creature
   move ground
   lane 0.3
   speed walk=15 run=60
-  anim idle=idle|wag|sniffair|lookback|idle|pant move=walk run=run look=look|howl|lookback|look alert=alert sniff=sniff eat=eat rest=sleep|lie|sleep|sit|curl heap=curl|side|curl|sleep sit=sit groom=scratch|stretch|scratch|stretch|shake play=play|pounce|play call=call roll=roll drink=drink
+  anim idle=idle|wag|sniffair|lookback|idle|pant move=walk run=run look=look|howl|lookback|look alert=alert sniff=sniff eat=eat rest=sleep|lie|sleep|sit|curl heap=curl|side|curl|sleep sit=sit groom=scratch|stretch|scratch|stretch|shake play=play|pounce|play call=call roll=roll drink=drink carry=carry
   intents wander=3 forage=2 sniff=3 look=3 rest=4 groom=2 chase=2.2 frolic=2 follow=2 leave=1 call=2 drink=1.5
   shelter rain            # goes under big leaves when it rains
   rest_time 10 35
@@ -2351,6 +2351,8 @@ creature
   scares rabbit squirrel mouse mole hedgehog frog deer weasel dormouse
   point head 12 -18
   point mouth 16 -6
+  point carry 16 -17
+  point hold 17 -18
 end
 end
 
