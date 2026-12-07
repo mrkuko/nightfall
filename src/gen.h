@@ -15,4 +15,8 @@ void gen_register_all(library_t *lib, uint64_t seed);
 /* Height of the generated trunks, background trees and moonbeams (128 = normal, taller for tall windows). */
 void gen_set_tree_height(int h);
 
+/* Thickness of the generated trunks: 1 = normal; a tree in a row further back is thinner (0.4 …), a trunk close to
+ * the camera thicker (… 2). Hollows only on trunks of at least 0.8. */
+void gen_set_tree_scale(float s);
+
 #endif

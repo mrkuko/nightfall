@@ -790,6 +790,13 @@ void gen_set_tree_height(int h)
     g_tree_h = h < 128 ? 128 : h > 640 ? 640 : h;
 }
 
+static float g_tree_scale = 1.0f;
+
+void gen_set_tree_scale(float s)
+{
+    g_tree_scale = s < 0.25f ? 0.25f : s > 3.0f ? 3.0f : s;
+}
+
 /* Shapes of a tree hollow. Every shape contains the ellipse rx × ry (the creature inside is clipped
  * to that ellipse, see world_hollow_opening), it can only add to it. */
 enum { HOL_OVAL, HOL_ROUND, HOL_SLIT, HOL_PEAK, HOL_ROT, HOL_LIP, HOL_SCAR, HOL_SHAPES };
@@ -831,9 +838,13 @@ static void gen_trunk_kind(sprite_t *s, uint64_t seed, int kind)
     static const float wob_amp[TRUNK_KINDS] = { 3.0f, 2.0f, 1.5f, 3.0f, 3.5f, 2.0f, 1.2f, 8.0f, 3.0f };
     int W = rng_between(&r, wr[kind][0], wr[kind][1]);
     int H = g_tree_h;
+    /* a row further back: thinner (the random numbers are drawn as for a normal trunk, so the same seed gives the
+     * same tree, only thinner / thicker) */
+    W = (int)lroundf((float)W * g_tree_scale);
+    if (W < 3) W = 3;
     int bands = (H + 127) / 128;            /* 1 normally; features repeat per 128 px of a tall trunk */
     float ext = (float)(H - 128);           /* extra height; the lower 128 px look as on a normal trunk */
-    int flare = rng_between(&r, fr[kind][0], fr[kind][1]);
+    int flare = (int)lroundf((float)rng_between(&r, fr[kind][0], fr[kind][1]) * g_tree_scale);
     int fw = W + flare * 2 + 4 + (int)(wob_amp[kind] * 2.0f);
     frame_t *f = sprite_add_frame(s, "base", fw, H, fw / 2, H - 1);
     uint32_t ns = rng_u32(&r);
@@ -856,7 +867,7 @@ static void gen_trunk_kind(sprite_t *s, uint64_t seed, int kind)
     }
     if (kind == TRUNK_GIANT) { hol_rx *= 1.6f; hol_ry *= 1.4f; }
     uint32_t hol_ns = rng_u32(&r);
-    int has_hollow = rng_chance(&r, hollow_p[kind]);
+    int has_hollow = rng_chance(&r, hollow_p[kind]) && g_tree_scale >= 0.8f;
     float moss_side = rng_chance(&r, 0.7f) ? -1.0f : 1.0f;
 
     for (int y = 0; y < H; y++) {

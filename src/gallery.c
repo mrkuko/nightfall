@@ -629,13 +629,43 @@ static void place_trunk_named(world_t *w, rng_t *r, float x, const char *name, i
                          world_ground(w, x) + 1, z + 14, 0, rng_next(r) | 1);
 }
 
-/* a tree in the middle ground (in fog): it also has its branches, fewer extras */
-static void place_mid_tree(world_t *w, rng_t *r, float x, const char *name, int z)
+/* a tree in the middle ground (in fog), `lift` px above the ground line (further back = higher), thinner by `scale`;
+ * a climbable one also gets its paths and branches */
+static void place_mid_tree(world_t *w, rng_t *r, float x, const char *name, int z, float scale, float lift, int climb)
 {
-    int t = world_add_object(w, name, x, world_ground(w, x) - rng_range(r, 1, 4), z, rng_chance(r, 0.5f), rng_next(r) | 1);
-    if (t < 0) return;
+    gen_set_tree_scale(scale);
+    int t = world_add_object(w, name, x, world_ground(w, x) - lift, z, rng_chance(r, 0.5f), rng_next(r) | 1);
+    gen_set_tree_scale(1.0f);
+    if (t < 0 || !climb) return;
     world_places_from_object(w, t);
     add_branches(w, r, t, x, z, 0, 2, 0);
+}
+
+/* Rows of trees between the far silhouettes and the main trunks. The further back a row, the thinner its trees,
+ * the higher their foot on the screen, the denser they stand and the deeper they are in the fog (the depth does
+ * it); only the nearest row can be climbed (and has branches). */
+static const struct {
+    int   z0, z1;               /* depth */
+    float s0, s1;               /* trunk thickness */
+    float gap0, gap1;           /* px from one tree to the next */
+    float lift0, lift1;         /* px above the ground line */
+    int   climb;
+} TREE_ROWS[] = {
+    { 50, 56, 0.40f, 0.50f, 14.0f, 28.0f, 7.0f, 10.0f, 0 },
+    { 62, 68, 0.58f, 0.68f, 24.0f, 44.0f, 4.0f, 6.0f, 0 },
+    { 74, 80, 0.78f, 0.88f, 40.0f, 75.0f, 1.0f, 3.0f, 1 },
+};
+
+/* A trunk right in front of the camera at one edge of the screen, half out of the picture: thick, its foot low on
+ * the screen (close), in front of the creatures. It frames the scene; nothing climbs it. */
+static void place_front_trunk(world_t *w, rng_t *r, int side, const char *name)
+{
+    int z = w->fg_z + 50;
+    float x = side ? (float)w->w + rng_range(r, 0.0f, 8.0f) : -rng_range(r, 0.0f, 8.0f);
+    gen_set_tree_scale(rng_range(r, 1.5f, 1.9f));
+    world_add_object(w, name, x, world_ground_at(w, x, (float)z) + 4.0f, z, side, rng_next(r) | 1);
+    gen_set_tree_scale(1.0f);
+    world_log(w, "a %s close in front, at the %s edge", name, side ? "right" : "left");
 }
 
 static void place_main_trunk(world_t *w, rng_t *r, float x, int z)
@@ -733,17 +763,27 @@ static void build_scene(world_t *w, uint64_t seed)
     case AR_THICKET: trunks[nt++] = (float)W * rng_range(&r, 0.3f, 0.7f); break;
     }
 
-    /* 3. middle ground: more trunks in half fog, away from the main ones */
-    float mids[16];
-    int nm = 0;
-    int want = ar == AR_CLEARING ? 1 + W / 70 : 2 + W / 45;
-    for (int tries = 0; tries < 40 && nm < want && nm < 16; tries++) {
-        float x = rng_range(&r, 0, (float)W);
-        if (too_close(trunks, nt, x, 26) || too_close(mids, nm, x, 16)) continue;
-        mids[nm++] = x;
-        place_mid_tree(w, &r, x, BP("trees", ALL_TREES), rng_between(&r, 62, 76));
+    /* 3. middle ground: rows of trees in the fog, thinner and denser the further back (a clearing has fewer, a
+     *    thicket more); the nearest row keeps away from the main trunks (it can be climbed, the paths must not touch) */
+    float rowgap = ar == AR_CLEARING ? 1.8f : ar == AR_THICKET ? 0.75f : 1.0f;
+    for (int row = 0; row < (int)NF_COUNT(TREE_ROWS); row++) {
+        for (float x = rng_range(&r, -10.0f, TREE_ROWS[row].gap0); x < (float)W + 10.0f;
+             x += rng_range(&r, TREE_ROWS[row].gap0, TREE_ROWS[row].gap1) * rowgap) {
+            if (TREE_ROWS[row].climb && (too_close(trunks, nt, x, 26) || x < 6.0f || x > (float)W - 6.0f)) continue;
+            place_mid_tree(w, &r, x, BP("trees", ALL_TREES), rng_between(&r, TREE_ROWS[row].z0, TREE_ROWS[row].z1),
+                           rng_range(&r, TREE_ROWS[row].s0, TREE_ROWS[row].s1),
+                           rng_range(&r, TREE_ROWS[row].lift0, TREE_ROWS[row].lift1), TREE_ROWS[row].climb);
+        }
     }
     for (int i = 0; i < nt; i++) place_main_trunk(w, &r, trunks[i], rng_between(&r, 88, 92));
+    /* now and then a trunk right in front of the camera at an edge (not where a main trunk stands already) */
+    if (rng_chance(&r, ar == AR_THICKET ? 0.65f : ar == AR_CLEARING ? 0.2f : 0.45f)) {
+        int side = rng_chance(&r, 0.5f);
+        int taken = 0;
+        for (int i = 0; i < nt; i++)
+            if (side ? trunks[i] > (float)W * 0.9f : trunks[i] < (float)W * 0.1f) taken = 1;
+        if (!taken) place_front_trunk(w, &r, side, BP("trees", ALL_TREES));
+    }
     /* branches from trees beyond the screen edges, where no main trunk stands near that edge (its own random
      * stream: the rest of the scene of an existing seed stays the same) */
     {
