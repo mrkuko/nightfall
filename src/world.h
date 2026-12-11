@@ -307,7 +307,7 @@ typedef struct {
 } weather_t;
 
 /* --- events (src/event.c): rare, mysterious happenings; one at a time, with their own rng stream --- */
-enum { EV_NONE, EV_FIREFLIES, EV_DHOLES, EV_BATS, EV_GHOST };
+enum { EV_NONE, EV_FIREFLIES, EV_DHOLES, EV_BATS, EV_GHOST, EV_BEAR, EV_COUNT };
 #define EV_MAX_FF 16
 #define EV_MAX_PRINT 128
 /* a footprint of the ghost walk: a pale frosted shoe print that seeps in heel to toe, stays, and once the trail

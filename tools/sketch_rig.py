@@ -4392,12 +4392,250 @@ end
                   clips, profile)
 
 
+def bear(out):
+    """Brown bear coloured straight from the painted reference tools/ref/bear_ref.png (painted over the empty pixel
+    grid tools/ref/bear_pixgrid.png: 5 x 4 poses, 56 x 44 px cells), like the dhole: every sprite pixel is the
+    median of 4 x 4 samples of the painting. All poses are painted ones - the walk (4 frames) and the gallop (5) too;
+    the variants only move a head or the whole bear by whole pixels. The eye is one dark pixel on the painted eye
+    (the pixel that sampled it), the nose a dark pixel on the tip of the snout. It is drawn at the size it has
+    far back, behind all the rows of trees (the event that sends it across), not in front."""
+    from PIL import Image
+    here = os.path.dirname(os.path.abspath(__file__))
+    im = Image.open(os.path.join(here, 'ref', 'bear_ref.png')).convert('RGB')
+    rpx, (RW, RH) = im.load(), im.size
+    SP = 7.6                                  # reference px per sprite px: the painted stand is 32 px long
+    FW, FH, OX, OY = 40, 31, 21, 29           # frame size and anchor (the bottom row of the feet)
+    CELLS = ['stand', 'look', 'sniffair', 'sniff', 'up',
+             'walk0', 'walk1', 'walk2', 'walk3', 'sit',
+             'gal0', 'gal1', 'gal2', 'gal3', 'gal4',
+             'brake', 'shake', 'rub', 'roar', 'lie']
+    GROUND = (233.5, 470.5, 700.5, 957.5)     # the feet's bottom in every row of the painting
+    # the painted eyes (reference px): only hints, find_eye measures them. 'look' faces the viewer (both eyes
+    # painted, left as they are); 'shake' and 'rub' have them shut
+    EYEHINT = dict(stand=(270, 140), sniffair=(887, 80), sniff=(1190, 208), up=(1442, 40),
+                   walk0=(268, 391), walk1=(580, 385), walk2=(892, 385), walk3=(1207, 392), sit=(1468, 332),
+                   gal0=(252, 621), gal1=(574, 613), gal2=(889, 592), gal3=(1208, 624), gal4=(1526, 621),
+                   brake=(254, 882), roar=(1183, 818), lie=(1508, 924))
+    # whole-pixel nudges so the body does not jump between the frames of a cycle
+    NUDGE = dict(walk2=1, walk3=1, gal2=1)
+    K = 5.0 / SP                              # the head regions below were measured at 5 ref px per sprite px
+
+    def cell_xy(cell):
+        i = CELLS.index(cell)
+        return 166.0 + 316.4 * (i % 5), GROUND[i // 5]
+
+    def opaque(c):
+        return abs(c[0] - 11) + abs(c[1] - 15) + abs(c[2] - 18) > 24
+
+    def sample(cell, u, v):
+        """the painted colour at (u, v) sprite px from the cell's anchor, or None off the bear: 4 x 4 samples over
+        one sprite pixel, at least 6 of them on the bear, their median colour"""
+        ax, gy = cell_xy(cell)
+        cx, cy = ax + u * SP, gy + v * SP
+        got = []
+        for dx in (-0.3, -0.1, 0.1, 0.3):
+            for dy in (-0.3, -0.1, 0.1, 0.3):
+                rx, ry = int(cx + dx * SP), int(cy + dy * SP)
+                if 0 <= rx < RW and 0 <= ry < RH and opaque(rpx[rx, ry]):
+                    got.append(rpx[rx, ry])
+        if len(got) < 6:
+            return None
+        got.sort(key=lambda c: c[0] * 3 + c[1] * 6 + c[2])
+        return got[len(got) // 2]
+
+    def find_eye(cell):
+        """The painted eye: the centre of the dark spot nearest to the hint, in sprite px from the anchor."""
+        ax, gy = cell_xy(cell)
+        hx, hy = EYEHINT[cell]
+        R = 7
+        dark = {(x, y) for x in range(int(hx) - R, int(hx) + R) for y in range(int(hy) - R, int(hy) + R)
+                if sum(rpx[x, y]) < 110}
+        best, bd = (hx, hy), 1e9
+        while dark:
+            st, comp = [dark.pop()], []
+            while st:
+                q = st.pop()
+                comp.append(q)
+                for ddx in (-1, 0, 1):
+                    for ddy in (-1, 0, 1):
+                        n_ = (q[0] + ddx, q[1] + ddy)
+                        if n_ in dark:
+                            dark.remove(n_)
+                            st.append(n_)
+            if len(comp) < 6:
+                continue
+            cx = sum(q[0] for q in comp) / len(comp)
+            cy = sum(q[1] for q in comp) / len(comp)
+            d = (cx - hx) ** 2 + (cy - hy) ** 2
+            if d < bd:
+                best, bd = (cx, cy), d
+        return (best[0] - ax) / SP, (best[1] - gy) / SP
+
+    EYES = {c: find_eye(c) for c in EYEHINT}
+
+    def shift(dx, dy):
+        """the inverse of moving a region by whole sprite pixels (dy < 0 = up)"""
+        return lambda u, v: (u - dx, v - dy)
+
+    ident = lambda u, v: (u, v)
+
+    def build(cell, layers=(), dx=0, dy=0, eye=True):
+        """layers: (cls, region, inverse transform) from the top down; the region is tested where the pixel is
+        drawn (a moved head leaves no gap behind). The rest of the cell is 'body'. dx/dy move the whole pose by
+        whole pixels. eye: the painted eye open (False = closed)."""
+        dx += NUDGE.get(cell, 0)
+        g = [[None] * FW for _ in range(FH)]
+        src = [[None] * FW for _ in range(FH)]      # where in the cell each pixel took its colour from
+        for Y in range(FH):
+            for X in range(FW):
+                u = X - dx + 0.5 - OX
+                v = Y - dy + 0.5 - (OY + 1)
+                for cls, region, inv in list(layers) + [('body', lambda a, b: True, ident)]:
+                    if not region(u, v):
+                        continue
+                    su, sv = inv(u, v)
+                    c = sample(cell, su, sv)
+                    if c:
+                        g[Y][X] = (cls, c)
+                        src[Y][X] = (su, sv)
+                    break
+        # stray bits (fewer than 3 pixels together: flying fur, a stray hair) go
+        seen = set()
+        for Y in range(FH):
+            for X in range(FW):
+                if g[Y][X] and (X, Y) not in seen:
+                    st, comp = [(X, Y)], []
+                    seen.add((X, Y))
+                    while st:
+                        q = st.pop()
+                        comp.append(q)
+                        for i, j in ((1, 0), (-1, 0), (0, 1), (0, -1)):
+                            n_ = (q[0] + i, q[1] + j)
+                            if 0 <= n_[0] < FW and 0 <= n_[1] < FH and g[n_[1]][n_[0]] and n_ not in seen:
+                                seen.add(n_)
+                                st.append(n_)
+                    if len(comp) < 3:
+                        for q in comp:
+                            g[q[1]][q[0]] = None
+                            src[q[1]][q[0]] = None
+        if cell in EYES:
+            # the eye: ONE dark pixel, the one that sampled the painted eye's centre (it moves with the head's
+            # pixels; no glint); closed = the fur colour from just above it
+            ex_, ey_ = EYES[cell]
+            best, bd = None, 0.7 ** 2
+            for Y in range(FH):
+                for X in range(FW):
+                    if src[Y][X]:
+                        d = (src[Y][X][0] - ex_) ** 2 + (src[Y][X][1] - ey_) ** 2
+                        if d < bd:
+                            best, bd = (X, Y), d
+            if best:
+                X, Y = best
+                if eye:
+                    g[Y][X] = ('pupil', None)
+                elif Y > 0 and g[Y - 1][X] and g[Y - 1][X][0] == 'body':
+                    g[Y][X] = g[Y - 1][X]
+                # the black nose: the tip of the snout, the frontmost pixel of the head near the eye
+                tip = max(((x, y) for y in range(max(0, Y - 4), min(FH, Y + 6)) for x in range(X + 1, FW)
+                           if g[y][x]), key=lambda p: (p[0], -p[1]), default=None)
+                if tip:
+                    g[tip[1]][tip[0]] = ('nose', None)
+        return g
+
+    def moved(region, dx, dy, cls='body'):
+        """a head (or the back) moved by whole pixels; the region is where it is drawn"""
+        return (cls, region, shift(dx, dy))
+
+    # the heads of the painted poses (sprite px from the anchor), for nods and sniffing
+    head_stand = lambda u, v: u > 13.0 * K and v < -10.0 * K
+    head_air = lambda u, v: u > 10.0 * K and v < -22.0 * K
+    head_low = lambda u, v: u > 9.0 * K and -15.0 * K < v < -1.0 * K
+    head_up = lambda u, v: v < -32.0 * K
+    back_lie = lambda u, v: u < 12.0 * K and v < -12.0 * K
+    tex = []
+    tex.append(('stand', build('stand')))
+    tex.append(('stand_blink', build('stand', eye=False)))
+    tex.append(('nod', build('stand', [moved(head_stand, 0, 1)])))
+    tex.append(('nod_blink', build('stand', [moved(head_stand, 0, 1)], eye=False)))
+    tex.append(('look', build('look')))
+    tex.append(('sniffair', build('sniffair')))
+    tex.append(('sniffair2', build('sniffair', [moved(head_air, 0, -1)])))
+    tex.append(('sniffair_blink', build('sniffair', eye=False)))
+    tex.append(('sniff', build('sniff')))
+    tex.append(('sniff2', build('sniff', [moved(head_low, 0, 1)])))
+    tex.append(('up', build('up')))
+    tex.append(('up2', build('up', [moved(head_up, 0, -1)])))
+    tex.append(('up_blink', build('up', eye=False)))
+    for i in range(4):
+        tex.append(('walk%d' % i, build('walk%d' % i)))
+    tex.append(('sit', build('sit')))
+    tex.append(('sit_blink', build('sit', eye=False)))
+    for i in range(5):
+        tex.append(('gal%d' % i, build('gal%d' % i)))
+    tex.append(('brake', build('brake')))
+    # shaking: the painted shake (fur flying) between the stand with the head jerked up and down, eyes shut
+    tex.append(('shake', build('shake', eye=False)))
+    tex.append(('shake1', build('stand', [moved(head_stand, 0, -1)], eye=False)))
+    tex.append(('shake2', build('stand', [moved(head_stand, 0, 1)], eye=False)))
+    # rubbing its back on a trunk: upright, the whole bear goes up and down a pixel
+    tex.append(('rub', build('rub', eye=False)))
+    tex.append(('rub2', build('rub', dy=-1, eye=False)))
+    tex.append(('roar', build('roar')))
+    tex.append(('lie', build('lie')))
+    tex.append(('lie_blink', build('lie', eye=False)))
+    tex.append(('lie2', build('lie', [moved(back_lie, 0, -1)], eye=False)))
+
+    header = """# brown bear — generated by tools/sketch_rig.py (coloured from the painted reference tools/ref/bear_ref.png)
+sprite bear
+tags creature ground large mammal rare
+anchor %d %d
+palette
+PALETTE
+end
+""" % (OX, OY)
+    clips = """
+clip idle loop fps=4 : stand*10 stand_blink stand*6 nod*4 nod_blink nod*2 stand*8
+clip sniffair loop fps=5 : stand*2 sniffair*3 sniffair2 sniffair sniffair2 sniffair*4 sniffair_blink sniffair*2 sniffair2 sniffair*3 stand*2
+clip look loop fps=3 : stand*3 look*12 stand*4 stand_blink stand*3
+clip sniff loop fps=5 : sniff sniff2 sniff sniff2 sniff*3 sniff2 sniff*2 stand*3
+clip rear loop fps=4 : up*6 up2 up up2 up*4 up_blink up*3 up2 up*3
+clip sit loop fps=3 : sit*12 sit_blink sit*8
+clip lie loop fps=2 : lie*3 lie2*3 lie*3 lie2*3 lie_blink lie*2 lie2*3
+clip lie_in once fps=4 : sit sit
+clip lie_out once fps=4 : sit sit
+clip shake loop fps=10 : stand*3 shake1 shake shake2 shake shake1 shake shake2 stand*12 stand_blink stand*6
+clip rub loop fps=4 : rub rub2 rub rub2 rub rub2 rub*3 rub2 rub rub2 rub*2
+clip roar loop fps=3 : stand*2 roar*6 stand*6 stand_blink stand*3
+clip walk loop fps=5 speed=8 : walk0 walk1 walk2 walk3
+clip run loop fps=12 speed=55 : gal0 gal1 gal2 gal3 gal4
+clip run_out once fps=4 : brake brake
+"""
+    profile = """creature
+  move ground
+  lane -0.15
+  speed walk=8 run=55
+  anim idle=idle|sniffair move=walk run=run look=look|sniffair alert=rear sniff=sniff eat=sniff rest=lie|sit sit=sit groom=shake|rub play=roar call=roar
+  intents wander=3 sniff=2 look=2 leave=2
+  homes edge
+  fear 0.05
+  curiosity 0.3
+  size large
+  rare 1
+  scares rabbit mouse squirrel hedgehog frog weasel badger deer boar fox wildcat dhole dormouse marten mole
+  point head 14 -12
+end
+end
+"""
+    emit_textured(out, header, tex, dict(body=(28, '')),
+                  dict(pupil=('e', '140a06'), nose=('N', '120c0a')), clips, profile)
+
+
 CREATURES = {
     'rabbit': rabbit, 'squirrel': squirrel, 'fox': fox, 'owl': owl, 'hedgehog': hedgehog,
     'mouse': mouse, 'frog': frog, 'snail': snail, 'beetle': beetle, 'moth': moth, 'bat': bat,
     'eyes': eyes, 'spirit': spirit, 'deer': deer, 'spirit_stag': spirit_stag,
     'badger': badger, 'boar': boar, 'wildcat': wildcat, 'weasel': weasel, 'dormouse': dormouse,
-    'dhole': dhole, 'marten': marten, 'mole': mole, 'salamander': salamander, 'slug': slug, 'stag_beetle': stag_beetle, 'spider': spider,
+    'dhole': dhole, 'bear': bear, 'marten': marten, 'mole': mole, 'salamander': salamander, 'slug': slug, 'stag_beetle': stag_beetle, 'spider': spider,
 }
 
 

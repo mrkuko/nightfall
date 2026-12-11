@@ -72,6 +72,9 @@ float world_ground_at(const world_t *w, float x, float z)
 {
     float off = (z - (float)w->ground_z) * 0.3f;
     if (off < 0) off = 0;
+    /* far behind the creature lanes (the rows of trees, z < 86) the ground rises like the rows' feet do
+     * (gallery.c TREE_ROWS: ~2 px up at z 77, ~5 at z 65, ~9 at z 53) */
+    if (z < 86.0f) off = -0.27f * (86.0f - z);
     if (off > 14) off = 14;
     float y = world_ground(w, x) + off;
     /* in front of the usual rows (fg_z + 6) the ground goes on down the dirt to the bottom edge, as far as the

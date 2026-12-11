@@ -1296,6 +1296,7 @@ int play_run(library_t *lib, const char *assets_dir, uint64_t seed)
             case 'P': event_start(w, "dholes"); break;      /* a deer runs across, a pack of dholes on its heels */
             case 'V': event_start(w, "bats"); break;        /* bats pour out of a hollow and scatter */
             case 'G': event_start(w, "ghost"); break;       /* something unseen walks through (footprints, the fog parts) */
+            case 'U': event_start(w, "bear"); break;        /* a bear goes by far back between the trees */
             case '0': weather_set(w, -1); break;   /* weather: auto again */
             case '1': case '2': case '3': case '4': case '5': case '6': case '7':
                 weather_set(w, k - '1'); break;    /* that weather rolls in and stays: clear mist fog drizzle rain rainfog storm */

@@ -28,6 +28,10 @@
  * It walks off the edge — or in the middle of the clearing it turns into the forest (the last two prints half
  * turned, then with the toes into the forest, a step deeper in) and the figure dissolves upwards. After the last step the prints go out one after another, the oldest first.
  *
+ * Bear: far back, behind the two nearer rows of trees, a brown bear gallops across (small with the distance, deep
+ * in the fog, the trunks of the rows passing in front of it). Now and then it pulls up halfway, stands up on its hind
+ * legs or sniffs the air, and runs on.
+ *
  * Bat swarm: out of one spot (a hollow in a trunk, else a branch high up) bats pour out one after another,
  * rise in a loose column, then scatter across the sky in zigzags; most leave over the edges, one or two stay
  * and go on as ordinary bats.
@@ -421,6 +425,74 @@ static void update_bats(world_t *w, event_t *e, float dt)
     }
 }
 
+/* --- bear ------------------------------------------------------------------------------------------------- */
+
+#define BEAR_TIMEOUT 240.0f
+
+/* a pause on the bear's way: one thing it does there (A_* of its profile: sniffair, rear) */
+static void bear_pause(event_t *e, step_t *st, int *n, int anim, float d0, float d1)
+{
+    memset(&st[*n], 0, sizeof st[*n]);
+    st[*n].kind = ST_ANIM;
+    st[*n].anim = anim;
+    st[*n].dur = rng_range(&e->rng, d0, d1);
+    st[*n].place = -1;
+    (*n)++;
+}
+
+static int start_bear(world_t *w)
+{
+    event_t *e = &w->ev;
+    if (!lib_find(w->lib, "bear")) return 0;
+    float W = (float)w->w;
+    float dir = rng_chance(&e->rng, 0.5f) ? 1.0f : -1.0f;
+    float x0 = dir > 0 ? -30.0f : W + 30.0f;
+    float x1 = dir > 0 ? W + 30.0f : -30.0f;
+    /* far back: in front of the farthest row of trees (z 50-56) and the low bushes there (50-58), behind the
+     * two nearer rows (62-80): their trunks pass in front of it */
+    int z = rng_between(&e->rng, 59, 61);
+    int bi = actor_spawn(w, "bear", x0, 0, NAV_GROUND, z);
+    if (bi < 0) return 0;
+    actor_t *b = &w->act[bi];
+    b->facing = (int)dir;
+    b->speed_mul = rng_range(&e->rng, 0.9f, 1.1f);
+
+    step_t st[6];
+    int n = 0;
+    memset(st, 0, sizeof st);
+    if (rng_chance(&e->rng, 0.25f)) {
+        /* now and then it pulls up halfway (braking), stands up on its hind legs or sniffs the air, and runs on */
+        st[n].kind = ST_RUNTO; st[n].x = W * rng_range(&e->rng, 0.3f, 0.7f); st[n].z = z; st[n].place = -1; n++;
+        if (rng_chance(&e->rng, 0.6f)) bear_pause(e, st, &n, A_ALERT, 2.0f, 3.5f);
+        else bear_pause(e, st, &n, A_IDLE, 2.0f, 3.0f);
+        world_log(w, "a bear runs by far back, stops halfway");
+    } else {
+        world_log(w, "a bear runs by far back between the trees");
+    }
+    st[n].kind = ST_RUNTO; st[n].x = x1; st[n].z = z; st[n].place = -1; n++;
+    st[n].kind = ST_DESPAWN; st[n].place = -1; n++;
+    actor_script(w, b, IN_PASS, st, n);
+
+    e->kind = EV_BEAR;
+    e->t = 0;
+    e->flash = 0;
+    e->gone = 0;
+    e->n = 0;
+    e->id[e->n++] = (bi << 16) | (int)(b->id & 0xffff);
+    return 1;
+}
+
+static void update_bear(world_t *w, event_t *e, float dt)
+{
+    e->t += dt;
+    actor_t *b = member(w, e, 0);
+    if (b && e->t < BEAR_TIMEOUT) return;
+    if (b) { b->alive = 0; w->population--; }      /* (cannot happen, but: stuck somewhere) */
+    e->kind = EV_NONE;
+    e->n = 0;
+    e->next = rng_range(&e->rng, 180.0f, 420.0f);
+}
+
 /* --- ghost walk ------------------------------------------------------------------------------------------- */
 
 #define GH_HUSH      4.5f       /* the silence before the first step */
@@ -802,6 +874,7 @@ int event_start(world_t *w, const char *name)
     if (!strcmp(name, "dholes")) return start_dholes(w);
     if (!strcmp(name, "bats")) return start_bats(w);
     if (!strcmp(name, "ghost")) return start_ghost(w);
+    if (!strcmp(name, "bear")) return start_bear(w);
     if (!strcmp(name, "lightning")) return weather_strike(w, 0);
     if (!strcmp(name, "stag")) return weather_strike(w, 1);
     return 0;
@@ -928,6 +1001,10 @@ void events_update(world_t *w, float dt)
         update_bats(w, e, dt);
         return;
     }
+    if (e->kind == EV_BEAR) {
+        update_bear(w, e, dt);
+        return;
+    }
     if (e->pending != EV_NONE) {
         prepare(w, e, dt);
         return;
@@ -942,17 +1019,18 @@ void events_update(world_t *w, float dt)
      * (no actors for it) or lands on "quiet" asks again after a short while. */
     float fog = weather_at(w, WX_FOG, (float)w->w * 0.5f);
     int dh[1];
-    float wt[5] = {
+    float wt[EV_COUNT] = {
         [EV_GHOST]     = fog > 0.4f ? 3.0f : 0.8f,     /* glowing footprints: in fog or mist more often (only there the walker shows) */
         [EV_DHOLES]    = free_dholes(w, dh, 1) ? 1.0f : 0.0f,   /* dholes about (so the biome has them): they pick up a deer's trail */
         [EV_BATS]      = w->t < 600.0f ? 2.0f : 0.8f,  /* mostly early in the night (the scene is young), now and then later too */
         [EV_FIREFLIES] = 1.0f,
+        [EV_BEAR]      = lib_find(w->lib, "bear") ? 0.7f : 0.0f,    /* a bear goes by far back between the trees */
     };
     float quiet = 2.5f, total = quiet;                 /* nothing happens: a calm stretch */
-    for (int k = 1; k < 5; k++) total += wt[k];
+    for (int k = 1; k < EV_COUNT; k++) total += wt[k];
     float u = rng_range(&e->rng, 0.0f, total);
     int pick = EV_NONE;
-    for (int k = 1; k < 5; k++) {
+    for (int k = 1; k < EV_COUNT; k++) {
         u -= wt[k];
         if (u < 0) { pick = k; break; }
     }
@@ -960,6 +1038,7 @@ void events_update(world_t *w, float dt)
     if (pick == EV_GHOST && start_ghost(w)) return;
     if (pick == EV_DHOLES && start_dholes(w)) return;
     if (pick == EV_BATS && start_bats(w)) return;
+    if (pick == EV_BEAR && start_bear(w)) return;
     if (pick != EV_FIREFLIES) return;                  /* could not start: asks again in 20 s */
     e->pending = EV_FIREFLIES;
     e->prep = PREP_TIME;

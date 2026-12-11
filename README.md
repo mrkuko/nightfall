@@ -159,7 +159,7 @@ crosses = hideouts and perches. The playground also shows a HUD with every creat
 | `--biome auto\|off\|NAME\|list` | pick a biome (`auto`: by the seed, `off`: anything goes) |
 | `--weather auto\|NAME` | `auto` (default): fog and rain come and go; or one that stays: `clear mist fog drizzle rain rainfog storm` |
 | `--weather-time M` | about how long one weather lasts, in minutes (default `6`, the real length is random, 0.6–1.4 ×; `0` = no weather) |
-| `--event NAME` | start an event right away (also in `--play` and the screensaver): `fireflies`, `dholes`, `bats`, `ghost`, `lightning`, `stag` |
+| `--event NAME` | start an event right away (also in `--play` and the screensaver): `fireflies`, `dholes`, `bats`, `ghost`, `bear`, `lightning`, `stag` |
 | `--spawn-freq F` | how often creatures arrive (`1` default, `2` twice as often, `0` none) |
 | `--max-creatures N` | most creatures about at once (`0` = automatic, grows with the screen width) |
 | `--spawn-rate NAME=F …` | override spawn chances, e.g. `--spawn-rate dhole=0.3 rabbit=0` |
@@ -186,7 +186,7 @@ nightfall --seed 42 --scene-time 0 --grass-density 0.6
 | `L` | a lightning strike now | `S` | a strike that brings the spirit stag |
 | `0` | weather back to auto | `f` | the fireflies event now |
 | `P` | dhole pack chases a deer now | `V` | a bat swarm pours out now |
-| `G` | the ghost walk now (glowing footprints; the figure shows in fog: `3`) | | |
+| `G` | the ghost walk now (glowing footprints; the figure shows in fog: `3`) | `U` | a bear goes by far back between the trees now |
 
 Spawn a creature: `r` rabbit · `s` squirrel · `x` fox · `o` owl · `v` bat · `e` eyes ·
 `g` spirit · `j` deer · `b` boar · `c` wildcat · `m` mole · `w` weasel · `p` dhole · `k` pine marten
