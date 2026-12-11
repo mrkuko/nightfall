@@ -19,12 +19,12 @@ palette
   p b15728
   r ae5325
   s 994b24
-  t 853d1d
-  u 7f391a
-  v 79371b
-  x 6f381e
-  y 662e18
-  z 532b1a
+  t 873d1c
+  u 7e3b1d
+  v 7b371a
+  x 70381e
+  y 672f18
+  z 542b19
   A 442114
   B 2a1811
   C edd2b4
@@ -37,16 +37,16 @@ palette
   K 452517 z+1
   L 472315 z+1
   M 402317 z+1
-  N 3d2115 z+1
-  O 311a12 z+1
-  P 422013 z-2
-  Q 2f1a12 z-2
-  R 291711 z-2
-  S 251610 z-2
-  T 241510 z-2
-  U 21130e z-2
-  E f0c860 glow
-  e 0c0806
+  O 3d2115 z+1
+  P 311a12 z+1
+  Q 422013 z-2
+  R 2f1a12 z-2
+  S 291711 z-2
+  T 251610 z-2
+  U 241510 z-2
+  V 21130e z-2
+  e 140a06
+  N 120c0a
 end
 
 frame stand
@@ -60,23 +60,23 @@ frame stand
 |...............................zAdlb
 |...............................yzsji
 |..............................xvAjljg
-|.............................Bouoiiijs
-|............................sfpmiioeEgb
-|...............fbbbbbbb..sfsgilkgDCCosiA
-|.............vifggifgfbbiffgispudGaGFaad
-|..........rjgijplkkkkmmmmrgilrmsdcc
+|.............................Bovoiiijs
+|............................sfpmiioetgb
+|...............fbbbbbbb..sfsgilkgDCCosiN
+|.............vifggifgfbbiffgisptdGaGFaad
+|..........rjgijplkkkkmmmmrgilrmtdcc
 |.........trpprtijkkjpmmmmptpjkstacH
-|........glppruyimmmgtpkmmsuurihaHaH
-|.......tjppuvyxplkmiyuuuvvvvuvvCGH
-|......tkpmuvzAyljjkjyzvvvututvyaFs
-|......umovxzzAvjkpsxddccdddxuuhdc
-|......Fahyyzz.xvuxAzz.hddcdBythxy
-|.....xDDcchzBJIIzSQAz.......yIOUP
-|.....zCadcc..NNN.SS.........AKOS
-|.....zDccx...MK..TS.........BMOT
-|......c......NK..TR.........BK.R
-|.............OKK.RQB.........NKRQ
-|..............OO..TB.........NN.R
+|........glpprvyimmmgtpkmmsturihaHaH
+|.......tjppvvzxplkmiyuuvvvvvvvxCGH
+|......ukpmtvzAyljjkjyzvvvuuuuvyaFs
+|......umovxzzAujkpsxddccdddxuvhdc
+|......Fahyyzz.xuvxAzz.hddcdByuhxy
+|.....xDDcchzBJIIzTRAz.......yIPVQ
+|.....zCadcc..OOO.TT.........AKPT
+|.....zDccx...MK..UT.........BMPU
+|......c......OK..US.........BK.S
+|.............PKK.SRB.........OKSR
+|..............PP..UB.........OO.S
 |.
 
 frame stand_blink
@@ -90,17 +90,17 @@ frame stand_blink
 |...............................zAdlb
 |...............................yzsji
 |..............................xvAjljg
-|.............................Bouoiiijs
+|.............................Bovoiiijs
 |............................sfpmiioktgb
-|...............fbbbbbbb..sfsgilkgDCCosiA
-|.............vifggifgfbbiffgispudGaGFaad
-|..........rjgijplkkkkmmmmrgilrmsdcc
+|...............fbbbbbbb..sfsgilkgDCCosiN
+|.............vifggifgfbbiffgisptdGaGFaad
+|..........rjgijplkkkkmmmmrgilrmtdcc
 |.........trpprtijkkjpmmmmptpjkstacH
-|........glppruyimmmgtpkmmsuurihaHaH
-|.......tjppuvyxplkmiyuuuvvvvuvvCGH
-|......tkpmuvzAyljjkjyzvvvututvyaFs
-|......umovxzzAvjkpsxddccdddxuuhdc
-|......Fahyyzz.xvuxAzz.hddcdBythxy
+|........glpprvyimmmgtpkmmsturihaHaH
+|.......tjppvvzxplkmiyuuvvvvvvvxCGH
+|......ukpmtvzAyljjkjyzvvvuuuuvyaFs
+|......umovxzzAujkpsxddccdddxuvhdc
+|......Fahyyzz.xuvxAzz.hddcdByuhxy
 |.....xDDcchzBzvxzBBAz.......ytBBz
 |.....zCadcc..AAA.BB.........AABB
 |.....zDccx...AA..BB.........BABB
@@ -119,19 +119,19 @@ frame look
 |..............................BAHsy
 |.............................yzhiig
 |.............................vvljjig
-|............................gltlleEpfy
-|...........................ymrgiDCFsoCB
+|............................gltllsepfy
+|...........................ymrgiDCFsoCN
 |..........................iglsfCCCDaaa
-|.............hBbbbbbbjb.uflriruddch
+|.............hBbbbbbbjb.uflrirvddch
 |...........sxsfigiijfbbgmgmrkprccc
 |.........sggjjiijlkkkmmmsggiirlaca
 |........tlrrosilljgsmmmmktgkkkhaFG
 |.......rpopruzikmljutrmmttusmdDFHH
-|.......ikpuvyzikkllyuuuuvvxvvxDCFd
-|......rprvxyzzkkjliyyxvvvuyvvxcah
-|......altvzzAxskltxdddcdddxuutdh
-|.....zFFyszz.uttvAAytdcdddAyuyz
-|.....aDacddzzyxzBBAA.......yuBB
+|.......ikpuvzzikkllyuuuuvvxvxxDCFd
+|......rprvxzzzkkjliyyxuvvuyvvxcah
+|......altvzzAxtkltxdddcdddxuvudh
+|.....zFFyszz.uutvAAzudcdddAyuyz
+|.....aDacddzzyxzBBAA.......yvBB
 |.....DDadd..AABBBB.........AzBB
 |.....xad....BA..BB.........BA.B
 |......c.....AA..BB.........Bz.B
@@ -143,24 +143,24 @@ frame alert
 |.
 |.
 |.
-|...............................u
+|...............................v
 |..............................ADvvi
 |..............................Aagro
-|.............................xAhlit
+|.............................xAhliu
 |.............................yyoiigf
-|............................rtmjreEg
-|...........................rkrijapssgk
+|............................rtmjrBeg
+|...........................rkrijapssgN
 |..........................xgmklCCCCaCC
 |.........................zrrisaGchhdd
-|.............bgbbbbbbb..mgpmrrtccc
+|.............bgbbbbbbb..mgpmrruccc
 |...........tspgiggifgbbsfgmrsraccH
 |.........ojfilokkmppmmmmtgijksdGGh
 |........trppsvgmmpjpmmmmrsikjiaaDa
-|.......pmlpsyxkkmmittmmpuuuskDCFa
-|......sppptvzxlkkkjyvuuuvvxvtyDDa
-|.....tmppvxAAxmmmptyyuvvuuyvvxca
+|.......pmlpsyykkmmittmmpuvuskDCFa
+|......spppuvzxlkkkjyvuuvvvxvtyDDa
+|.....umppvxAAxmmmptyyuvvvuyvvxca
 |.....tpovvzzAvkkmusdddddddyvthdz
-|.....GDastzz.uuvyAzzxddcddAztsA
+|.....GDasuzz.uuvyAzzxddcddAztsA
 |....BFFccczBzxxABAA........AtBB
 |....BDcddd..AA.BBB.........BABB
 |....dFdd....AA.BB..........BAABB
@@ -182,17 +182,17 @@ frame sniff
 |.
 |.
 |...................A
-|.............obbbbbbbbhubbj
+|.............obbbbbbbbhtbbj
 |...........zvigfgjfggfbibgfbrB
 |.........spjikkkkkkmmmmmgfkkigiz
 |........sjlrstgjjjspmmmmrimmrpggzxAz
-|.......fiprsyskklmgtmmpptuvprirrBaAt
-|......ypprvvzsjkkkiuvuuuvvurpjjvBFri
+|.......fiprtyskklmgtmmpptuvprirrBaAu
+|......ypprvvztjkkkiuvuuuvvurpjjvBFri
 |.....kippvxzAukjjkyyyvvuuyllsmjtzais
-|.....sppuvyzAtikpuhddcdddyiirpistmmg
-|.....hlovyzzzusuzzzzxddchAyrztvljkkmg
-|.....FFscxzzxuyABAz.......zrhdsmiieEf
-|....DDaccdyAzABBB.........AAtddcHCssb
+|.....sppvvyzAtikpuhddcdddyiirpistmmg
+|.....hlovyzzzusuzzzzxddchAyrztvljkkmN
+|.....FFscxzzxuyABAz.......zrhdsmiiemf
+|....DDaccdyAzABBB.........AAuddcHCssb
 |....DFccd..BA..BB.........BAABBddFFsg
 |....Hchh...Az..BB..........AABB..xdFm
 |............AA.BBB.........BABB...Add
@@ -212,17 +212,17 @@ frame sniff2
 |.
 |.
 |...................A
-|.............obbbbbbbbhubbj
+|.............obbbbbbbbhtbbj
 |...........zvigfgjfggfbibgfbr
 |.........spjikkkkkkmmmmmgfkkijx
 |........sjlrstgjjjspmmmmrimmrpfz
-|.......fiprsyskklmgtmmpptuvprgjgzxAz
-|......ypprvvzsjkkkiuvuuuvvurpjkrBaAt
+|.......fiprtyskklmgtmmpptuvprgjgzxAz
+|......ypprvvztjkkkiuvuuuvvurpjkrBaAu
 |.....kippvxzAukjjkyyyvvuuyllsjjvBFri
-|.....sppuvyzAtikpuhddcdddyiirljtzais
-|.....hlovyzzzusuzzzzxddchAyrztsstmmg
-|.....FFscxzzxuyABAz.......zrhdvljkkmg
-|....DDaccdyAzABBB.........AAtddmiieEf
+|.....sppvvyzAtikpuhddcdddyiirljtzais
+|.....hlovyzzzusuzzzzxddchAyrzusstmmg
+|.....FFscxzzxuyABAz.......zrhdvljkkmN
+|....DDaccdyAzABBB.........AAuddmiiemf
 |....DFccd..BA..BB.........BAABdcHCssb
 |....Hchh...Az..BB..........AABBddFFsg
 |............AA.BBB.........BABB..xdFm
@@ -238,23 +238,23 @@ frame sit
 |............................AHAg
 |...........................zAGrb
 |...........................yBhjg
-|..........................uyzijki
-|.........................vstkjeEgf
+|..........................uyAijki
+|.........................vstkjmegf
 |.........................plikpssvgf
-|........................glriiDDDhsCz
+|........................glriiDDDhsCN
 |.......................BiplxaHcccddc
 |.......................grrrtddcc
 |....................bbggipstHaac
 |...................sbglpmkppaFac
 |..................ofgmkjsskpCFHa
 |.................ogijklltvkisCGy
-|.................filllkjtyvsvcs
-|................tjlluvvvvyAyysB
-|................mlkutggzzddzzBB
+|.................filllkjuyvsucs
+|................ujlluvvvxzAyysB
+|................mlkvuggzzddzzBB
 |...............ustgggifffcdAzBB
 |...............xskkjljigfDDBABB
 |...............yutmrplrvHDCFABB
-|...............zvvvvvvvxaaCCAABA
+|...............zxvvvvvvxaaCCAABA
 |................AzyxzxxvcccdAABA
 |.................zAzzzzzxhh.BA.B
 |.
@@ -268,23 +268,23 @@ frame sit_blink
 |............................AHAg
 |...........................zAGrb
 |...........................yBhjg
-|..........................uyzijki
+|..........................uyAijki
 |.........................vstkjmkgf
 |.........................plikpssvgf
-|........................glriiDDDhsCz
+|........................glriiDDDhsCN
 |.......................BiplxaHcccddc
 |.......................grrrtddcc
 |....................bbggipstHaac
 |...................sbglpmkppaFac
 |..................ofgmkjsskpCFHa
 |.................ogijklltvkisCGy
-|.................filllkjtyvsvcs
-|................tjlluvvvvyAyysB
-|................mlkutggzzddzzBB
+|.................filllkjuyvsucs
+|................ujlluvvvxzAyysB
+|................mlkvuggzzddzzBB
 |...............ustgggifffcdAzBB
 |...............xskkjljigfDDBABB
 |...............yutmrplrvHDCFABB
-|...............zvvvvvvvxaaCCAABA
+|...............zxvvvvvvxaaCCAABA
 |................AzyxzxxvcccdAABA
 |.................zAzzzzzxhh.BA.B
 |.
@@ -307,13 +307,13 @@ frame pcrouch
 |..............................Ay.A
 |................x............zhaAk
 |............bbbbbbfbfzyifbgixzhCml
-|...........sfgilkkjgbgkbgjituvxhkis
+|...........sfgilkkjgbgkbgjituxxhkis
 |........sfrimjjjlljlmljliiillvtjklk
 |.....jffjlrjslpigfsmllprusriiijlkjii
-|....GGfljlrvklkmmpftsssvtkliloilpeEr
-|...cDCgsuuvzpikmpmixtttukkmsgaaCChsiz
-|...DDGcuvuzAullmkrtyttxzmlkvdcdcaCGsgz
-|...accchzzzAyvAuyABABBddtmtzAAAh.Bdac
+|....GGfljlrvklkmmpftsssvtkliloilpetr
+|...cDCgsuuvzpikmpmixtuuukkmsgaaCChsiz
+|...DDGcuvuzAullmkrtyttxzmlkudcdcaCGsgN
+|...accchzzzAyxAvyABABBddtmtzAAAh.Bdac
 |...s.hdczAA..ABBBBBAA.B.AAABBBBABB
 |.
 |.
@@ -337,13 +337,13 @@ frame pwiggle1
 |..............................Ay.A
 |................x............zhaAk
 |............bbbbbbfbfzyifbgixzhCml
-|...........sfgilkkjgbgkbgjituvxhkis
+|...........sfgilkkjgbgkbgjituxxhkis
 |........tfrimjjjlljlmljliiillvtjklk
 |......sfmlrjslpigfsmllprusriiijlkjii
-|.....ffjilrvklkmmpftsssvtkliloilpeEr
-|....DCilvuvzpikmpmixtttukkmsgaaCChsiz
-|...cDDHuvuzAullmkrtyttxzmlkvdcdcaCGsgz
-|...FDHchxzzAyvAuyABABBddtmtzAAAh.Bdac
+|.....ffjilrvklkmmpftsssvtkliloilpetr
+|....DCilvuvzpikmpmixtuuukkmsgaaCChsiz
+|...cDDHuvuzAullmkrtyttxzmlkudcdcaCGsgN
+|...FDHchyzzAyxAvyABABBddtmtzAAAh.Bdac
 |...accdcdzA..ABBBBBAA.B.AAABBBBABB
 |.
 |.
@@ -367,13 +367,13 @@ frame pwiggle2
 |..............................Ay.A
 |................x............zhaAk
 |............bbbbbbfbfzyifbgixzhCml
-|...........sfgilkkjgbgkbgjituvxhkis
+|...........sfgilkkjgbgkbgjituxxhkis
 |.......z.frimjjjlljlmljliiillvtjklk
 |....cHfbfkrjslpigfsmllprusriiijlkjii
-|....DCfllirvklkmmpftsssvtkliloilpeEr
-|...CDFDtuuvzpikmpmixtttukkmsgaaCChsiz
-|...GaccvvuzAullmkrtyttxzmlkvdcdcaCGsgz
-|...chdcczzzAyvAuyABABBddtmtzAAAh.Bdac
+|....DCfllirvklkmmpftsssvtkliloilpetr
+|...CDFDuuuvzpikmpmixtuuukkmsgaaCChsiz
+|...GaccxvuzAullmkrtyttxzmlkudcdcaCGsgN
+|...chdcczzzAyxAvyABABBddtmtzAAAh.Bdac
 |......hzzAA..ABBBBBAA.B.AAABBBBABB
 |.
 |.
@@ -390,16 +390,16 @@ frame pleap
 |....xcapkilooy...bbbhhb...........A
 |.....ccttlppsty.bbbbbbbbf......ACBz
 |......dzvtsppsobgllllkmfbffbi..BFrl
-|......syyxxurtimkjjllmpmpifffszAsfi
+|......syyxxtrtimkjjllmpmpifffszAsfi
 |.......Azyzyvygkkllttrplkgimssxzhjjg
 |.........AAAzsjkllrvuuuupsgmkiptllljf
-|.............pkkkluyuvuvvuutgikjjleEj
-|..........yyxkkjktzhddcuvvumkismagsug
+|.............pkkkluyuvvvvuutgikjjlehj
+|..........yyxkkjktzhddcuvvumkismagsvg
 |.........zyxtuomvzB..ddddytijmacFCCsig
-|.........zABAttzBB.....dcdummmddddccDGz
-|........AABBBBBB..........xukmhAB...hh
-|.......AA.BB...............zttsBBB
-|.......B.BBB................AxAAzBB
+|.........AABAuuzBB.....dcdummmddddccDGN
+|........AABBBBBB..........xvkmhAB...hh
+|.......AA.BB...............ztttBBB
+|.......B.BBB................AyAAzBB
 |.........BB...................BBAzBAB
 |.................................BABA
 |..................................BBBB
@@ -422,20 +422,20 @@ frame pland
 |.....DCCa
 |...dCCCDfff
 |....daDDliimz
-|.....capklppsu......AAtz
-|.....dcvtpprsts.zbbbbbbbb..A
-|......hyyttsmksfbbfpmkkifbfbhf
-|.......zzyvtslsflmmmmmmpppgfbbp..v
-|........zzzyyvuglkluvpmkkmfjiortAHAA
+|.....capklppsv......AAtz
+|.....dcxtpprsts.zbbbbbbbb..A
+|......hyyutsmksfbbfpmkkifbfbhf
+|.......zzyvtslsflmmmmmmpppgfbbp..u
+|........zzzzyvvglkluvpmkkmfjiortAHAA
 |..........AAAAglmllvuuutpsrjlrryBdss
-|.............ygklmlyvvvvvutsrmpyyabr
-|.............vllkkmxddcttuvpprisuppj
+|.............ygklmlyvvvvuutsrmpyyabr
+|.............xllkkmyddctuuvpprisuppj
 |.............tjklvBA.ddddxxkjtjrmlllg
-|.............vuyyBB....dddxpthurjlrog
-|............zzABBB........ByuddaHCeEi
+|.............xuyyBB....dddxpthurjlrog
+|............zzABBB........ByuddaHCgei
 |............AA.BB..........Az.BdcFDtg
 |............BA..BB.........BA.BB.hdar
-|............BAA.BB..........AABB..zaCA
+|............BAA.BB..........AABB..zaCN
 |.............BA..BB.........BABBB..xA
 |.
 
@@ -452,21 +452,21 @@ frame pland2
 |.....DCCa
 |...dCCCDfff
 |....daDDliimz
-|.....capklppsu......AAtz
-|.....dcvtpprsts.zbbbbbbbb..A
-|......hyyttsmksfbbfpmkkifbfbhA
+|.....capklppsv......AAtz
+|.....dcxtpprsts.zbbbbbbbb..A
+|......hyyutsmksfbbfpmkkifbfbhA
 |.......zzyvtslsflmmmmmmpppgfbbo
-|........zzzyyvuglkluvpmkkmfjipp..v
+|........zzzzyvvglkluvpmkkmfjipp..u
 |..........AAAAglmllvuuutpsrjlrptAHAA
-|.............ygklmlyvvvvvutsrgkyBdss
-|.............vllkkmxddcttuvppllyyabr
+|.............ygklmlyvvvvuutsrgkyBdss
+|.............xllkkmyddctuuvppllyyabr
 |.............tjklvBA.ddddxxkjsisuppj
-|.............vuyyBB....dddxptxprmlllg
+|.............xuyyBB....dddxptxprmlllg
 |............zzABBB........Byudhrjlrog
-|............AA.BB..........Az.daHCeEi
+|............AA.BB..........Az.daHCgei
 |............BA..BB.........BA.BdcFDtg
 |............BAA.BB..........AABB.hdar
-|.............BA..BB.........BABB..zaCA
+|.............BA..BB.........BABB..zaCN
 |...............................BB..xA
 
 frame pshake
@@ -480,17 +480,17 @@ frame pshake
 |...............................Azsji
 |...............................vAjljg
 |..............................svoiiijs
-|.............................BlmiioeEgb
-|............................sflmgDCCosiA
+|.............................Blmiioetgb
+|............................sflmgDCCosiN
 |...............fbbbbbbb..sfsgimtdGaGFaad
-|.............vifggifgfbbiffgisrsdcc
+|.............vifggifgfbbiffgisrtdcc
 |..........ssgijplkkkkmmmmrgilrssacH
 |........gfmpprtijkkjpmmmmptpjklhHaH
-|.......tppppruyimmmgtpkmmsuuria
-|......rlpmruvyxplkmiyuuuvvvvuvvCGH
-|.....tpprvvvzAyljjkjyzvvvututvyaFs
-|.....DCoyyzzzAvjkpsxddccdddxuuhdc
-|....cDFcdy.zz.xvuxAzz.hddcdBythxy
+|.......tpppprvyimmmgtpkmmsturia
+|......rlpmrvvzxplkmiyuuvvvvvvvxCGH
+|.....upprvvvzAyljjkjyzvvvuuuuvyaFs
+|.....DCoyyzzzAujkpsxddccdddxuvhdc
+|....cDFcdy.zz.xuvxAzz.hddcdByuhxy
 |....DGcdcd.zBzvxzBBAz.......ytBBz
 |.....acdd....AAA.BB.........AABB
 |.............AA..BB.........BABB
@@ -510,23 +510,23 @@ frame walk0
 |...............................zAdlb
 |...............................yzsji
 |..............................xvAjljg
-|.............................Bouoiiijs
-|............................sfpmiioeEgb
-|...............fbbbbbbb..sfsgilkgDCCosiA
-|.............vifggifgfbbiffgispudGaGFaad
-|..........rjgijplkkkkmmmmrgilrmsdcc
+|.............................Bovoiiijs
+|............................sfpmiioetgb
+|...............fbbbbbbb..sfsgilkgDCCosiN
+|.............vifggifgfbbiffgisptdGaGFaad
+|..........rjgijplkkkkmmmmrgilrmtdcc
 |.........trpprtijkkjpmmmmptpjkstacH
-|........glppruyimmmgtpkmmsuurihaHaH
-|.......tjppuvyxplkmiyuuuvvvvuvvCGH
-|......tkpmuvzAyljjkjyzvvvututvyaFs
-|......umovxzzAvjkpsxddccdddxuuhdc
-|......Fahyyzz.xvuxAzz.hddcdBytIxy
-|.....xDDcchzBJIJzSQAz.......yIIP
-|.....zCadcc..NN..SS.........ANKQ
-|.....zDccx...NK..TS.........BSK
-|......c......OK..TR.........BSMK
-|..............LN.RQB.........RON
-|..................TB..........Q
+|........glpprvyimmmgtpkmmsturihaHaH
+|.......tjppvvzxplkmiyuuvvvvvvvxCGH
+|......ukpmtvzAyljjkjyzvvvuuuuvyaFs
+|......umovxzzAujkpsxddccdddxuvhdc
+|......Fahyyzz.xuvxAzz.hddcdByuIxy
+|.....xDDcchzBJIJzTRAz.......yIIQ
+|.....zCadcc..OO..TT.........AOKR
+|.....zDccx...OK..UT.........BTK
+|......c......PK..US.........BTMK
+|..............LO.SRB.........SPO
+|..................UB..........R
 |.
 
 frame walk1
@@ -540,23 +540,23 @@ frame walk1
 |...............................zAdlb
 |...............................yzsji
 |..............................xvAjljg
-|.............................Bouoiiijs
-|............................sfpmiioeEgb
-|...............fbbbbbbb..sfsgilkgDCCosiA
-|.............vifggifgfbbiffgispudGaGFaad
-|..........sjgijplkkkkmmmmrgilrmsdcc
+|.............................Bovoiiijs
+|............................sfpmiioetgb
+|...............fbbbbbbb..sfsgilkgDCCosiN
+|.............vifggifgfbbiffgisptdGaGFaad
+|..........sjgijplkkkkmmmmrgilrmtdcc
 |.........urpprtijkkjpmmmmptpjkstacH
-|........gjppruyimmmgtpkmmsuurihaHaH
-|........lppuvyxplkmiyuuuvvvvuvvCGH
-|.......ipmuvzAyljjkjyzvvvututvyaFs
-|......AlpuxzzAvjkpsxddccdddxuuhdc
-|......oahyyzz.IIuxAzz.hddcdBytIxy
-|......DDGcdsBJJJzQPAz.......yILS
-|.....BCHdcc..OMMSSP.........AKKQ
-|......Dacd....KKTS..........BMMQ
-|......c.......OKM...........BOKQ
-|...............OLQ.B.........ONL
-|.................S.B..........MO
+|........gjpprvyimmmgtpkmmsturihaHaH
+|........lppvvzxplkmiyuuvvvvvvvxCGH
+|.......ipmuvzAyljjkjyzvvvuuuuvyaFs
+|......AlpuxzzAujkpsxddccdddxuvhdc
+|......oahyyzz.IIvxAzz.hddcdByuIxy
+|......DDGcdsBJJJzRQAz.......yILT
+|.....BCHdcc..PMMTTQ.........AKKR
+|......Dacd....KKUT..........BMMR
+|......c.......PKM...........BPKR
+|...............PLR.B.........POL
+|.................T.B..........MP
 |.
 
 frame walk2
@@ -570,23 +570,23 @@ frame walk2
 |...............................zAdlb
 |...............................yzsji
 |..............................xvAjljg
-|.............................Bouoiiijs
-|............................sfpmiioeEgb
-|...............fbbbbbbb..sfsgilkgDCCosiA
-|.............vifggifgfbbiffgispudGaGFaad
-|..........sjgijplkkkkmmmmrgilrmsdcc
+|.............................Bovoiiijs
+|............................sfpmiioetgb
+|...............fbbbbbbb..sfsgilkgDCCosiN
+|.............vifggifgfbbiffgisptdGaGFaad
+|..........sjgijplkkkkmmmmrgilrmtdcc
 |.........urpprtijkkjpmmmmptpjkstacH
-|........gjppruyimmmgtpkmmsuurihaHaH
-|........lppuvyxplkmiyuuuvvvvuvvCGH
-|.......ipmuvzAyljjkjyzvvvututvyaFs
-|......AlpuxzzAvjkpsxddccdddxuuhdc
-|......oahyyzz.xIuxAzz.hddcdBythxy
-|......DDGcdsBKIJzQPAz.......JI.UP
-|.....BCHdcc..NLNTSQ.........MJ.SQ
-|......Dacd....MKTS..........MM.SQ
-|......c.......OKS...........MK.TR
-|..............OOMQ.B........OL.PSQ
-|...................B........MN
+|........gjpprvyimmmgtpkmmsturihaHaH
+|........lppvvzxplkmiyuuvvvvvvvxCGH
+|.......ipmuvzAyljjkjyzvvvuuuuvyaFs
+|......AlpuxzzAujkpsxddccdddxuvhdc
+|......oahyyzz.xIvxAzz.hddcdByuhxy
+|......DDGcdsBKIJzRQAz.......JI.VQ
+|.....BCHdcc..OLOUTR.........MJ.TR
+|......Dacd....MKUT..........MM.TR
+|......c.......PKT...........MK.US
+|..............PPMR.B........PL.QTR
+|...................B........MO
 |.
 
 frame walk3
@@ -600,23 +600,23 @@ frame walk3
 |...............................zAdlb
 |...............................yzsji
 |..............................xvAjljg
-|.............................Bouoiiijs
-|............................sfpmiioeEgb
-|...............fbbbbbbb..sfsgilkgDCCosiA
-|.............vifggifgfbbiffgispudGaGFaad
-|..........rjgijplkkkkmmmmrgilrmsdcc
+|.............................Bovoiiijs
+|............................sfpmiioetgb
+|...............fbbbbbbb..sfsgilkgDCCosiN
+|.............vifggifgfbbiffgisptdGaGFaad
+|..........rjgijplkkkkmmmmrgilrmtdcc
 |.........trpprtijkkjpmmmmptpjkstacH
-|........glppruyimmmgtpkmmsuurihaHaH
-|.......tjppuvyxplkmiyuuuvvvvuvvCGH
-|......tkpmuvzAyljjkjyzvvvututvyaFs
-|......umovxzzAvjkpsxddccdddxuuhdc
-|......Fahyyzz.xvuxAzz.hddcdBJthxy
-|.....xDDcchzBJIIzSQAz.......JI.UP
-|.....zCadcc..NNN.SS.........MO.SS
-|.....zDccx...MK..TS........OK...TQ
-|......c......NK..SQ........OK...SQ
-|.............OKK..TB.......OK...PRQ
-|..............OO...B
+|........glpprvyimmmgtpkmmsturihaHaH
+|.......tjppvvzxplkmiyuuvvvvvvvxCGH
+|......ukpmtvzAyljjkjyzvvvuuuuvyaFs
+|......umovxzzAujkpsxddccdddxuvhdc
+|......Fahyyzz.xuvxAzz.hddcdBJuhxy
+|.....xDDcchzBJIIzTRAz.......JI.VQ
+|.....zCadcc..OOO.TT.........MP.TT
+|.....zDccx...MK..UT........PK...UR
+|......c......OK..TR........PK...TR
+|.............PKK..UB.......PK...QSR
+|..............PP...B
 |.
 
 frame walk4
@@ -630,22 +630,22 @@ frame walk4
 |...............................zAdlb
 |...............................yzsji
 |..............................xvAjljg
-|.............................Bouoiiijs
-|............................sfpmiioeEgb
-|...............fbbbbbbb..sfsgilkgDCCosiA
-|.............vifggifgfbbiffgispudGaGFaad
-|..........sogijplkkkkmmmmrgilrmsdcc
+|.............................Bovoiiijs
+|............................sfpmiioetgb
+|...............fbbbbbbb..sfsgilkgDCCosiN
+|.............vifggifgfbbiffgisptdGaGFaad
+|..........sogijplkkkkmmmmrgilrmtdcc
 |.........umpprtijkkjpmmmmptpjkstacH
-|........ppppruyimmmgtpkmmsuurihaHaH
-|.......lippuvyxplkmiyuuuvvvvuvvCGH
-|......tlpmuvzAyljjkjyzvvvututvyaFs
-|......rlpvyzzAvjkpsxddccdddxuuhdc
-|......DaoyyzK.xvuxAzz.hddcdBythxy
-|.....xDFccdzKJI.zPRAz.......JI.UP
-|.....DDcdcz.ONN..SSS........MM.SQ
-|.....aadh...KK....TR........KK.TQ
-|......c....OKK....US........OK.SR
-|............NL.....BS.......OK..RQ
+|........pppprvyimmmgtpkmmsturihaHaH
+|.......lippvvzxplkmiyuuvvvvvvvxCGH
+|......tlpmuvzAyljjkjyzvvvuuuuvyaFs
+|......rlpxyzzAujkpsxddccdddxuvhdc
+|......DaoyzzK.xuvxAzz.hddcdByuhxy
+|.....xDFccdzKJI.zQSAz.......JI.VQ
+|.....DDcdcz.POO..TTT........MM.TR
+|.....aadh...KK....US........KK.UR
+|......c....PKK....VT........PK.TS
+|............OL.....BT.......PK..SR
 |.............M.....B
 |.
 
@@ -660,23 +660,23 @@ frame walk5
 |...............................zAdlb
 |...............................yzsji
 |..............................xvAjljg
-|.............................Bouoiiijs
-|............................sfpmiioeEgb
-|...............fbbbbbbb..sfsgilkgDCCosiA
-|.............vifggifgfbbiffgispudGaGFaad
-|..........sogijplkkkkmmmmrgilrmsdcc
+|.............................Bovoiiijs
+|............................sfpmiioetgb
+|...............fbbbbbbb..sfsgilkgDCCosiN
+|.............vifggifgfbbiffgisptdGaGFaad
+|..........sogijplkkkkmmmmrgilrmtdcc
 |.........umpprtijkkjpmmmmptpjkstacH
-|........ppppruyimmmgtpkmmsuurihaHaH
-|.......lippuvyxplkmiyuuuvvvvuvvCGH
-|......tlpmuvzAyljjkjyzvvvututvyaFs
-|......rlpvyzzAvjkpsxddccdddxuuhdc
-|......DaoyyzK.xvuxAzz.hddcdBytIxy
-|.....xDFccdzLJI.zPQAz.......yILS
-|.....DDcdcz.OMN..SSS........AMNQ
-|.....aadh...MK....TS........BKKQ
-|......c....OMK....TT........BOKQ
-|............ON.....BQ.........MM
-|...................B...........R
+|........pppprvyimmmgtpkmmsturihaHaH
+|.......lippvvzxplkmiyuuvvvvvvvxCGH
+|......tlpmuvzAyljjkjyzvvvuuuuvyaFs
+|......rlpxyzzAujkpsxddccdddxuvhdc
+|......DaoyzzK.xuvxAzz.hddcdByuIxy
+|.....xDFccdzLJI.zQRAz.......yILT
+|.....DDcdcz.PMO..TTT........AMOR
+|.....aadh...MK....UT........BKKR
+|......c....PMK....UU........BPKR
+|............PO.....BR.........MM
+|...................B...........S
 |.
 
 frame trot0
@@ -690,22 +690,22 @@ frame trot0
 |...............................zAdlb
 |...............................yzsji
 |..............................xvAjljg
-|.............................Bouoiiijs
-|............................sfpmiioeEgb
-|...............fbbbbbbb..sfsgilkgDCCosiA
-|.............vifggifgfbbiffgispudGaGFaad
-|..........pogijplkkkkmmmmrgilrmsdcc
-|........ttrpprtijkkjpmmmmptpjkstacH
-|.......AsoppruyimmmgtpkmmsuurihaHaH
-|......rimppuvyxplkmiyuuuvvvvuvvCGH
-|......slppuvzAyljjkjyzvvvututvyaFs
-|......dlsvyzzAvjkpsxddccdddxuuhdc
-|.....aCDyyyzz.IIuxAzz.hddcdBJthxy
-|.....CFcccszBJJLzQPAz.......JI.UQ
-|.....Dccdc....MKSSP.........MO.SS
-|.......d......OKT..........NM...SQ
-|..............OON..........NK...TQQ
-|...............UQ..B.......NK
+|.............................Bovoiiijs
+|............................sfpmiioetgb
+|...............fbbbbbbb..sfsgilkgDCCosiN
+|.............vifggifgfbbiffgisptdGaGFaad
+|..........pogijplkkkkmmmmrgilrmtdcc
+|........utrpprtijkkjpmmmmptpjkstacH
+|.......AsopprvyimmmgtpkmmsturihaHaH
+|......rimppvvzxplkmiyuuvvvvvvvxCGH
+|......slppuvzAyljjkjyzvvvuuuuvyaFs
+|......dlsxyzzAujkpsxddccdddxuvhdc
+|.....aCDyyzzz.IIvxAzz.hddcdBJuhxy
+|.....CFcccszBJJLzRQAz.......JI.VR
+|.....Dccdc....MKTTQ.........MP.TT
+|.......d......PKU..........OM...TR
+|..............PPO..........OK...URR
+|...............VR..B.......OK
 |...................B
 |.
 
@@ -719,22 +719,22 @@ frame trot1
 |...............................zAdlb
 |...............................yzsji
 |..............................xvAjljg
-|.............................Bouoiiijs
-|............................sfpmiioeEgb
-|...............fbbbbbbb..sfsgilkgDCCosiA
-|.............vifggifgfbbiffgispudGaGFaad
-|..........pogijplkkkkmmmmrgilrmsdcc
-|........ttrpprtijkkjpmmmmptpjkstacH
-|.......AsoppruyimmmgtpkmmsuurihaHaH
-|......rimppuvyxplkmiyuuuvvvvuvvCGH
-|......slppuvzAyljjkjyzvvvututvyaFs
-|......dlsvyzzAvjkpsxddccdddxuuhdc
-|.....aCDyyyzz.IIuxAzz.hddcdBJthxy
-|.....CFcccszB.JJzRPAz.......JI.UP
-|.....Dccdc....MNTS..........NO.SS
-|.......d......OKT..........OK...TQ
-|..............OKK..........OK...SQ
-|...............OLN.B........O....RQ
+|.............................Bovoiiijs
+|............................sfpmiioetgb
+|...............fbbbbbbb..sfsgilkgDCCosiN
+|.............vifggifgfbbiffgisptdGaGFaad
+|..........pogijplkkkkmmmmrgilrmtdcc
+|........utrpprtijkkjpmmmmptpjkstacH
+|.......AsopprvyimmmgtpkmmsturihaHaH
+|......rimppvvzxplkmiyuuvvvvvvvxCGH
+|......slppuvzAyljjkjyzvvvuuuuvyaFs
+|......dlsxyzzAujkpsxddccdddxuvhdc
+|.....aCDyyzzz.IIvxAzz.hddcdBJuhxy
+|.....CFcccszB.JJzSQAz.......JI.VQ
+|.....Dccdc....MOUT..........OP.TT
+|.......d......PKU..........PK...UR
+|..............PKK..........PK...TR
+|...............PLO.B........P....SR
 |...................B
 |.
 |.
@@ -750,23 +750,23 @@ frame trot2
 |...............................zAdlb
 |...............................yzsji
 |..............................xvAjljg
-|.............................Bouoiiijs
-|............................sfpmiioeEgb
-|...............fbbbbbbb..sfsgilkgDCCosiA
-|.............vifggifgfbbiffgispudGaGFaad
-|..........pogijplkkkkmmmmrgilrmsdcc
-|........ttrpprtijkkjpmmmmptpjkstacH
-|.......AsoppruyimmmgtpkmmsuurihaHaH
-|......rimppuvyxplkmiyuuuvvvvuvvCGH
-|......slppuvzAyljjkjyzvvvututvyaFs
-|......dlsvyzzAvjkpsxddccdddxuuhdc
-|.....aCDyyyzL.xvuxAzz.hddcdBytIxy
-|.....CFcccszLJI.zPQAz.......yIIP
-|.....Dccdc..NNN..SSS........ANNO
-|.......d...OKK....TS........BSKK
-|...........OKK.....RQ.......BROM
-|............L......B........PRQ
-|...................B..........Q
+|.............................Bovoiiijs
+|............................sfpmiioetgb
+|...............fbbbbbbb..sfsgilkgDCCosiN
+|.............vifggifgfbbiffgisptdGaGFaad
+|..........pogijplkkkkmmmmrgilrmtdcc
+|........utrpprtijkkjpmmmmptpjkstacH
+|.......AsopprvyimmmgtpkmmsturihaHaH
+|......rimppvvzxplkmiyuuvvvvvvvxCGH
+|......slppuvzAyljjkjyzvvvuuuuvyaFs
+|......dlsxyzzAujkpsxddccdddxuvhdc
+|.....aCDyyzzL.xuvxAzz.hddcdByuIxy
+|.....CFcccszLJI.zQRAz.......yIIQ
+|.....Dccdc..OOO..TTT........AOOP
+|.......d...PKK....UT........BTKK
+|...........PKK.....SR.......BSPM
+|............L......B........QSR
+|...................B..........R
 |.
 
 frame trot3
@@ -779,22 +779,22 @@ frame trot3
 |...............................zAdlb
 |...............................yzsji
 |..............................xvAjljg
-|.............................Bouoiiijs
-|............................sfpmiioeEgb
-|...............fbbbbbbb..sfsgilkgDCCosiA
-|.............vifggifgfbbiffgispudGaGFaad
-|..........pogijplkkkkmmmmrgilrmsdcc
-|........ttrpprtijkkjpmmmmptpjkstacH
-|.......AsoppruyimmmgtpkmmsuurihaHaH
-|......rimppuvyxplkmiyuuuvvvvuvvCGH
-|......slppuvzAyljjkjyzvvvututvyaFs
-|......dlsvyzzAvjkpsxddccdddxuuhdc
-|.....aCDyyyzKJxvuxAzz.hddcdBytIxy
-|.....CFcccszNJI.zPQAz.......yIIQ
-|.....Dccdc..MM....RS........ANMO
-|.......d...OKK....TT........BSMM
-|............MK....UT........BQOK
-|.............O.....BRS........QNK
+|.............................Bovoiiijs
+|............................sfpmiioetgb
+|...............fbbbbbbb..sfsgilkgDCCosiN
+|.............vifggifgfbbiffgisptdGaGFaad
+|..........pogijplkkkkmmmmrgilrmtdcc
+|........utrpprtijkkjpmmmmptpjkstacH
+|.......AsopprvyimmmgtpkmmsturihaHaH
+|......rimppvvzxplkmiyuuvvvvvvvxCGH
+|......slppuvzAyljjkjyzvvvuuuuvyaFs
+|......dlsxyzzAujkpsxddccdddxuvhdc
+|.....aCDyyzzKJxuvxAzz.hddcdByuIxy
+|.....CFcccszOJI.zQRAz.......yIIR
+|.....Dccdc..MM....ST........AOMP
+|.......d...PKK....UU........BTMM
+|............MK....VU........BRPK
+|.............P.....BST........ROK
 |...................B
 |.
 |.

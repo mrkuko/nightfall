@@ -610,7 +610,8 @@ def fox(out):
     tools/ref/fox_grid.png: 6 x 2 poses). The poses that were painted (stand, look, alert, sniff, sit, crouch, leap,
     landing) are sampled directly from their cells; walking and trotting are made from the painted stand: every
     painted leg swings round its hip, the swinging leg shortens a little (the foot lifts), the tail sways. Small
-    variants (a nod, a tail wag) turn a region of a painted pose round a pivot. A glowing eye is added (eyeshine)."""
+    variants (a nod, a tail wag) turn a region of a painted pose round a pivot. The eye is one dark pixel on the
+    painted eye."""
     from PIL import Image
     here = os.path.dirname(os.path.abspath(__file__))
     im = Image.open(os.path.join(here, 'ref', 'fox_ref.png')).convert('RGB')
@@ -717,21 +718,28 @@ def fox(out):
                                        for i, j in ((1, 0), (-1, 0), (0, 1), (0, -1))):
                     g[Y][X] = None
         if eye:
-            # a two-pixel eye centred on the painted one (cell coordinates): dark behind, the eyeshine glint in front
-            # (amber alone vanished in the orange fur). The dark pixel is the one that SAMPLED the spot just behind
-            # the eye's centre - so in a turned head (a sniffing nod) the eye moves exactly with the head's pixels.
+            # the eye: ONE dark pixel, the one that SAMPLED the painted eye's centre - so in a turned head (a sniffing
+            # nod) it moves exactly with the head's pixels. No glowing glint: a light pixel in front of a dark one
+            # read as the fox looking backwards (and as a silly face).
             best, bd = None, 0.75 ** 2
             for Y in range(FH):
                 for X in range(FW):
                     if src[Y][X]:
-                        d = (src[Y][X][0] - (eye[0] - 0.5)) ** 2 + (src[Y][X][1] - eye[1]) ** 2
+                        d = (src[Y][X][0] - eye[0]) ** 2 + (src[Y][X][1] - eye[1]) ** 2
                         if d < bd:
                             best, bd = (X, Y), d
             if best:
                 ex, ey = best
                 g[ey][ex] = ('pupil', None)
-                if ex + 1 < FW and g[ey][ex + 1]:
-                    g[ey][ex + 1] = ('eye', None)
+        # the black nose (under half a pixel in the painting, it would vanish): the frontmost pixel of the head, level
+        # with or a little below the eye (open or closed: a blink keeps it)
+        at = eye or EYES.get(cell)
+        if at:
+            ey_ = int(at[1] + dy)
+            tip = max(((x, y) for y in range(max(0, ey_ - 2), min(FH, ey_ + 6)) for x in range(FW)
+                       if g[y][x] and g[y][x][0] != 'pupil'), key=lambda p: (p[0], -p[1]), default=None)
+            if tip:
+                g[tip[1]][tip[0]] = ('nose', None)
         return g
 
     # the painted stand: legs (columns, below the belly) and their hips, the tail, the head
@@ -840,7 +848,7 @@ end
 end
 """
     emit_textured(out, header, tex, dict(body=(24, ''), hi=(5, ''), near=(7, ' z+1'), far=(6, ' z-2')),
-                  dict(eye=('E', 'f0c860 glow'), pupil=('e', '0c0806')), clips, profile)
+                  dict(pupil=('e', '140a06'), nose=('N', '120c0a')), clips, profile)
 
 
 # ==========================================================================
