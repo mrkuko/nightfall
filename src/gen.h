@@ -24,4 +24,7 @@ void gen_set_tree_scale(float s);
  * piece of sky; conifer = 0..1: the share of pointed crowns in the treeline. */
 void gen_set_clearing(int w, int h, int moon, float conifer);
 
+/* Longest fallen tree ("fallen*") the next one may be (px; a narrow screen gets shorter ones). */
+void gen_set_fallen_max(int len);
+
 #endif

@@ -2474,6 +2474,171 @@ static void gen_rootplate(sprite_t *s, uint64_t seed)
     sprite_add_clip(s, "idle", CLIP_LOOP, 1, 0, &z0, 1);
 }
 
+/* fallen trees: a whole tree lying on the ground, of the biome's kinds (the bark of the standing trunks, laid on its
+ * side). Uprooted: the root plate stands up at its foot, soil and a tangle of roots, the pit beside it; or snapped:
+ * a jagged stump with pale splinters, the trunk's end as ragged. Along it broken branch stubs, moss, fungi; at the
+ * top end the dead crown, bare branches. A path along its top, a hideout under it. The root end is on the left. */
+static int g_fallen_max = 140;
+
+void gen_set_fallen_max(int len)
+{
+    g_fallen_max = clampi(len, 40, 140);
+}
+
+static void gen_fallen_kind(sprite_t *s, uint64_t seed, int kind)
+{
+    rng_t r = rng_seed(seed);
+    int L = rng_between(&r, 60, 140);
+    if (L > g_fallen_max) L = g_fallen_max;
+    float rad = kind == TRUNK_BIRCH ? rng_range(&r, 5.0f, 6.5f) : kind == TRUNK_PINE || kind == TRUNK_SPRUCE
+              ? rng_range(&r, 5.5f, 7.5f) : rng_range(&r, 6.5f, 9.0f);
+    int uproot = rng_chance(&r, 0.55f);
+    float R = rad * rng_range(&r, 2.2f, 2.8f);                 /* root plate */
+    int lead = uproot ? (int)(R * 0.7f) + 6 : (int)(rad * 1.6f) + 5;
+    int crown = 14 + (int)(rad * 1.5f);
+    int W = lead + L + crown;
+    int H = (int)fmaxf(R * 2.0f + 6.0f, rad * 2.0f + 18.0f);
+    frame_t *f = sprite_add_frame(s, "base", W, H, W / 2, H - 1);
+    uint32_t ns = rng_u32(&r);
+    float x0 = (float)lead, x1 = (float)(lead + L);
+    float gy = (float)(H - 1);
+    int conifer = kind == TRUNK_PINE || kind == TRUNK_SPRUCE;
+    float moss_amt = kind == TRUNK_DEAD ? 0.75f : kind == TRUNK_OLD || kind == TRUNK_IVY ? 0.35f : 0.5f;
+    rgb_t twig = kind == TRUNK_BIRCH ? mkrgb(70, 62, 56) : kind == TRUNK_DEAD ? mkrgb(84, 80, 74) : C_BARK;
+
+    /* the trunk: lying along the ground, tapering to the top, a little sag */
+    for (int x = (int)x0; x <= (int)x1; x++) {
+        float t = ((float)x - x0) / (x1 - x0);
+        float rr = rad * (1.0f - t * 0.55f);
+        float cy = gy - rr * 0.92f - sinf(t * NF_PI) * 0.6f;
+        for (int y = 0; y < H; y++) {
+            float v = ((float)y - cy) / rr;
+            if (v < -1.0f || v > 1.0f) continue;
+            float nz = sqrtf(1.0f - v * v);
+            float lit = clampf(0.3f + 0.6f * (-v * 0.7f + nz * 0.4f), 0.1f, 1.0f);
+            /* the standing trunk's bark turned on its side: across the trunk = its x, along = its y */
+            rgb_t c = trunk_bark(kind, (int)(v * 10.0f) + 20, x, v, lit, ns, (float)x - x0);
+            if (v < -0.25f - (1.0f - moss_amt) * 0.5f && vnoise2((float)x * 0.12f, 0.0f, ns ^ 9u) > moss_amt)
+                c = rgb_scale(hash2f(x, y, ns) > 0.5f ? C_MOSS_LIGHT : C_MOSS, 0.6f + lit * 0.5f);
+            cv_set(f, x, y, c, (int)(nz * 4.0f) - 1);
+        }
+    }
+    /* broken branch stubs along the top and the sides */
+    int nst = rng_between(&r, 2, 4);
+    for (int i = 0; i < nst; i++) {
+        float x = rng_range(&r, x0 + (x1 - x0) * 0.25f, x1 - 4.0f);
+        float t = (x - x0) / (x1 - x0), rr = rad * (1.0f - t * 0.55f);
+        float y = gy - rr * 1.8f;
+        float a = -NF_PI * 0.5f + rng_range(&r, -0.9f, 0.9f), l = rng_range(&r, 3.0f, 7.0f);
+        cv_capsule(f, x, y, 1.3f, x + cosf(a) * l, y + sinf(a) * l, 0.6f, twig, 1, 1);
+    }
+    /* the dead crown at the top end: bare branches fanning out, forking, a few dry leaves left on a broadleaf */
+    {
+        float tx = x1, ty = gy - rad * 0.45f * 0.92f;
+        int nb = rng_between(&r, 4, 7);
+        for (int i = 0; i < nb; i++) {
+            float a = rng_range(&r, -1.35f, 0.5f), l = rng_range(&r, (float)crown * 0.5f, (float)crown - 1.0f);
+            float bx = tx - rng_range(&r, 0.0f, 6.0f), by = ty + rng_range(&r, -1.0f, 1.0f);
+            float ex = bx + cosf(a) * l, ey = fminf(gy, by + sinf(a) * l);
+            cv_capsule(f, bx, by, 1.2f, ex, ey, 0.5f, twig, 0, 1);
+            if (rng_chance(&r, 0.7f)) {
+                float fa = a + rng_range(&r, -0.8f, 0.8f), fl = l * rng_range(&r, 0.3f, 0.6f);
+                float mx = (bx + ex) * 0.5f, my = (by + ey) * 0.5f;
+                cv_capsule(f, mx, my, 0.8f, mx + cosf(fa) * fl, fminf(gy, my + sinf(fa) * fl), 0.4f, twig, 0, 1);
+            }
+            if (!conifer && kind != TRUNK_DEAD)
+                for (int k = 0; k < 3; k++) {
+                    float u = rng_range(&r, 0.4f, 1.0f);
+                    if (rng_chance(&r, 0.5f))
+                        cv_set(f, (int)(bx + (ex - bx) * u), (int)(by + (ey - by) * u) - 1,
+                               vary(mkrgb(104, 70, 38), &r, 0.2f), 1);
+                }
+        }
+    }
+    if (uproot) {
+        /* the root plate standing up at the foot (seen edge-on), the pit it was torn out of beside it */
+        float cx = x0 - 1.0f, cy = gy - R * 0.95f;
+        for (int y = (int)(gy - 2.0f); y <= (int)gy; y++)
+            for (int x = 0; x < (int)cx; x++) {
+                float dx = ((float)x - (cx - R * 0.55f)) / (R * 0.75f), dy = ((float)y - gy) / 2.5f;
+                if (dx * dx + dy * dy <= 1.0f) cv_set(f, x, y, rgb_mix(mkrgb(10, 8, 6), mkrgb(30, 24, 18), fabsf(dx)), -6);
+            }
+        for (int y = 0; y < H; y++)
+            for (int x = 0; x < W; x++) {
+                float dx = ((float)x - cx) / (R * 0.42f), dy = ((float)y - cy) / R;
+                float d = dx * dx + dy * dy + (vnoise2((float)x * 0.3f, (float)y * 0.3f, ns ^ 3u) - 0.5f) * 0.6f;
+                if (d > 1.0f) continue;
+                float n = hash2f(x, y, ns);
+                rgb_t c = rgb_scale(mkrgb(58, 44, 30), 0.55f + (1.0f - d) * 0.35f + (n - 0.5f) * 0.25f - dx * 0.15f);
+                if (n > 0.988f) c = mkrgb(78, 80, 80);                      /* a pebble here and there */
+                if (d > 0.7f && dy < 0.2f) c = rgb_mix(c, C_MOON, 0.18f);   /* the moon on its rim */
+                cv_set(f, x, y, c, 2);
+            }
+        int nr = rng_between(&r, 10, 16);
+        for (int i = 0; i < nr; i++) {
+            float a = rng_range(&r, 0.0f, NF_PI * 2.0f);
+            if (cosf(a) > 0.5f) continue;                                  /* not into the trunk */
+            float x = cx + cosf(a) * R * 0.3f, y = cy + sinf(a) * R * 0.75f;
+            float len = rng_range(&r, R * 0.4f, R * 0.9f), rr = rng_range(&r, 0.5f, 1.3f);
+            rgb_t c = vary(rgb_mix(C_BARK, C_BARK_LIGHT, 0.6f), &r, 0.15f);
+            for (float t = 0; t < len; t += 1.5f) {
+                float nx = x + cosf(a) * 1.5f, ny = fminf(gy, y + sinf(a) * 1.5f);
+                cv_capsule(f, x, y, rr * (1.0f - t / len * 0.7f) + 0.2f, nx, ny, rr * (1.0f - t / len * 0.7f), c, 3, 1);
+                x = nx; y = ny;
+                a += rng_range(&r, -0.25f, 0.25f);
+            }
+        }
+    } else {
+        /* snapped: the stump where it stood, jagged with pale splinters; the trunk's end as ragged */
+        float scx = x0 * 0.45f, sw = rad * 1.05f, sh = rad * rng_range(&r, 2.2f, 3.6f);
+        for (int x = (int)(scx - sw); x <= (int)(scx + sw); x++) {
+            float u = ((float)x + 0.5f - scx) / sw;
+            if (u < -1.0f || u > 1.0f || x < 0) continue;
+            float top = gy - sh + (hash2f(x, 3, ns) > 0.5f ? rng_range(&r, 0.0f, 4.0f) : 0.0f) + fabsf(u) * 2.0f;
+            for (int y = (int)top; y <= (int)gy; y++) {
+                float lit = clampf(0.55f - u * 0.4f, 0.15f, 1.0f);
+                rgb_t c = (float)y < top + 1.5f ? rgb_scale(mkrgb(196, 176, 136), 0.6f + lit * 0.4f)     /* splinters */
+                                                : trunk_bark(kind, x, y, u, lit, ns, gy - (float)y);
+                cv_set(f, x, y, c, (int)((1.0f - u * u) * 3.0f));
+            }
+        }
+        for (int y = 0; y < H; y++) {
+            float v = ((float)y - (gy - rad * 0.92f)) / rad;
+            if (v < -1.0f || v > 1.0f) continue;
+            int teeth = (int)(hash2f(y, 9, ns) * 3.0f);
+            for (int x = (int)x0; x <= (int)x0 + teeth; x++) cv_force(f, x, y, rgb_scale(mkrgb(190, 168, 128), 0.7f), 4);
+        }
+    }
+    /* bracket fungi on the side, now and then mushrooms on the top */
+    int nf = rng_between(&r, 0, 3);
+    rng_t mr = rng_seed(seed ^ 0x6d75u);
+    for (int i = 0; i < nf; i++) {
+        int x = (int)rng_range(&r, x0 + 6.0f, x1 - 10.0f);
+        float t = ((float)x - x0) / (x1 - x0), rr = rad * (1.0f - t * 0.55f);
+        if (rng_chance(&r, 0.5f)) {
+            int y = (int)(gy - rr * 0.9f);
+            for (int k = -2; k <= 2; k++) cv_force(f, x + k, y, rgb_scale(mkrgb(170, 140, 96), 0.6f + 0.1f * (float)(2 - (k < 0 ? -k : k))), 5);
+            cv_force(f, x - 1, y - 1, mkrgb(196, 166, 116), 5);
+            cv_force(f, x, y - 1, mkrgb(196, 166, 116), 5);
+        } else {
+            mushroom_draw(f, x, (int)(gy - rr * 1.84f) + 1, rng_chance(&r, 0.3f) ? MUSH_GLOW : MUSH_THIN, 1, &mr, 0.6f);
+        }
+    }
+    frame_rimlight(f, C_MOON, 0.25f);
+    set_point(s, "under", (int)((x0 + x1) * 0.5f) - W / 2 + rng_between(&r, -8, 8), 0);
+    export_top_path(s, f, "path.walk0", (int)x0 + 3, (int)x1 - 6, 5);
+    int16_t z0 = 0;
+    sprite_add_clip(s, "idle", CLIP_LOOP, 1, 0, &z0, 1);
+}
+
+static void gen_fallen(sprite_t *s, uint64_t seed) { gen_fallen_kind(s, seed, TRUNK_OAK); }
+static void gen_fallen_beech(sprite_t *s, uint64_t seed) { gen_fallen_kind(s, seed, TRUNK_BEECH); }
+static void gen_fallen_birch(sprite_t *s, uint64_t seed) { gen_fallen_kind(s, seed, TRUNK_BIRCH); }
+static void gen_fallen_pine(sprite_t *s, uint64_t seed) { gen_fallen_kind(s, seed, TRUNK_PINE); }
+static void gen_fallen_spruce(sprite_t *s, uint64_t seed) { gen_fallen_kind(s, seed, TRUNK_SPRUCE); }
+static void gen_fallen_old(sprite_t *s, uint64_t seed) { gen_fallen_kind(s, seed, TRUNK_OLD); }
+static void gen_fallen_dead(sprite_t *s, uint64_t seed) { gen_fallen_kind(s, seed, TRUNK_DEAD); }
+
 /* boulder: a big stone with cracks, lichens and moss */
 static void gen_boulder(sprite_t *s, uint64_t seed)
 {
@@ -3183,6 +3348,13 @@ static const genreg_t GENS[] = {
     { "stump_hollow",   gen_stump_hollow,   "tree stump ground perch hideout" },
     { "snag",           gen_snag,           "tree stump ground climbable dead" },
     { "rootplate",      gen_rootplate,      "tree roots ground large hideout" },
+    { "fallen",         gen_fallen,         "ground log hideout large fallen" },
+    { "fallen_beech",   gen_fallen_beech,   "ground log hideout large fallen" },
+    { "fallen_birch",   gen_fallen_birch,   "ground log hideout large fallen" },
+    { "fallen_pine",    gen_fallen_pine,    "ground log hideout large fallen" },
+    { "fallen_spruce",  gen_fallen_spruce,  "ground log hideout large fallen" },
+    { "fallen_old",     gen_fallen_old,     "ground log hideout large fallen" },
+    { "fallen_dead",    gen_fallen_dead,    "ground log hideout large fallen" },
     { "bush_big",       gen_bush_big,       "plant bush ground hideout big" },
     { "fern_big",       gen_fern_big,       "plant ground foreground sway big" },
     { "broadleaf_big",  gen_broadleaf_big,  "plant ground foreground sway big" },

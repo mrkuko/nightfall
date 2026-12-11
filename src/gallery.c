@@ -670,6 +670,19 @@ static float gap_open(const gap_t *g, int n, float x)
 /* how much each row of trees thins out in a clearing (a few trunks stand out in it, further back) */
 static const float ROW_OPEN[] = { 0.85f, 0.95f, 1.0f };
 
+/* The fallen tree of the same kind as a standing one ("trunk_birch" -> "fallen_birch"). */
+static const char *fallen_for(const char *tree)
+{
+    static const char *const MAP[][2] = {
+        { "trunk_beech", "fallen_beech" }, { "trunk_birch", "fallen_birch" }, { "trunk_pine", "fallen_pine" },
+        { "trunk_spruce", "fallen_spruce" }, { "trunk_old", "fallen_old" }, { "trunk_dead", "fallen_dead" },
+        { "trunk_giant", "fallen_old" },
+    };
+    for (size_t i = 0; i < NF_COUNT(MAP); i++)
+        if (!strcmp(tree, MAP[i][0])) return MAP[i][1];
+    return "fallen";                                   /* oak, ivy */
+}
+
 /* A trunk right in front of the camera at one edge of the screen, half out of the picture: thick, its foot low on
  * the screen (close), in front of the creatures. It frames the scene; nothing climbs it. */
 static void place_front_trunk(world_t *w, rng_t *r, int side, const char *name)
@@ -913,6 +926,33 @@ static void build_scene(world_t *w, uint64_t seed)
         int o = world_add_object(w, "brushwood", x, G(x) + 1, 95, FLIP, SD);
         if (o >= 0) world_places_from_object(w, o);
     }
+    /* fallen trees of the forest's own kinds, uprooted or snapped (their own random stream: the rest of a seed's
+     * scene stays as it was); most often out in a clearing, where the wind could get at them */
+    int fallen_x0[2], fallen_x1[2], nfallen = 0;
+    {
+        rng_t fr = rng_seed(seed ^ 0xfa11e7u);
+        int nf = rng_chance(&fr, ng ? 0.6f : ar == AR_THICKET ? 0.3f : 0.22f);
+        if (nf && W > 200 && rng_chance(&fr, 0.2f)) nf++;
+        int lx0 = 0, lx1 = -1;                              /* where the last one lies: the next one not on it */
+        for (int i = 0; i < nf; i++) {
+            float x = rng_range(&fr, (float)W * 0.2f, (float)W * 0.8f);
+            if (ng && rng_chance(&fr, 0.7f)) {
+                const gap_t *g = &gaps[rng_int(&fr, ng)];
+                x = g->c + rng_range(&fr, -g->hw * 0.5f, g->hw * 0.5f);
+            }
+            if (x > (float)lx0 - 30.0f && x < (float)lx1 + 30.0f) continue;
+            gen_set_fallen_max((int)((float)W * 0.45f));
+            int o = world_add_object(w, fallen_for(bpick(w, &fr, "trees", ALL_TREES, (int)NF_COUNT(ALL_TREES))), x,
+                                     G(x) + 4.0f, rng_between(&fr, 100, 104), rng_chance(&fr, 0.5f), rng_next(&fr) | 1);
+            gen_set_fallen_max(140);
+            if (o < 0) continue;
+            world_places_from_object(w, o);
+            lx0 = w->obj[o].bx0;
+            lx1 = w->obj[o].bx1;
+            if (nfallen < 2) { fallen_x0[nfallen] = lx0; fallen_x1[nfallen] = lx1; nfallen++; }
+            world_log(w, "a %s lies at x %d-%d", w->obj[o].spr->name, w->obj[o].bx0, w->obj[o].bx1);
+        }
+    }
 
     /* 7. ground */
     for (int i = 0; i < W / 26; i++) {
@@ -934,10 +974,17 @@ static void build_scene(world_t *w, uint64_t seed)
         }
         world_add_object(w, "puddle", x, G(x) + 5, 99, 0, SD);
     }
-    /* a clearing's meadow: low grass and flowers all over it */
+    /* a clearing's meadow: low grass and flowers all over it (not over a fallen tree) */
     for (int k = 0; k < ng; k++)
-        for (float x = gaps[k].c - gaps[k].hw * 0.85f; x < gaps[k].c + gaps[k].hw * 0.85f; x += fg_gap(&r, 3.0f, 8.0f))
-            world_add_object(w, BP("plants_far", ALL_FAR), x, G(x) + rng_range(&r, 1, 3), rng_between(&r, 99, 104), FLIP, SD);
+        for (float x = gaps[k].c - gaps[k].hw * 0.85f; x < gaps[k].c + gaps[k].hw * 0.85f; x += fg_gap(&r, 3.0f, 8.0f)) {
+            const char *pl = BP("plants_far", ALL_FAR);
+            float y = G(x) + rng_range(&r, 1, 3);
+            int z = rng_between(&r, 99, 104), fl = FLIP;
+            uint64_t sd = SD;
+            int under = 0;
+            for (int i = 0; i < nfallen; i++) if (x > (float)fallen_x0[i] && x < (float)fallen_x1[i]) under = 1;
+            if (!under) world_add_object(w, pl, x, y, z, fl, sd);
+        }
     for (int i = 0; i < rng_between(&r, 1, 4); i++) {
         float x = rng_range(&r, 0, (float)W);
         world_add_object(w, BP("fungi", ALL_FUNGI), x, G(x) + 2, 106, 0, SD);
