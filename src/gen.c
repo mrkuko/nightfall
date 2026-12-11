@@ -791,6 +791,16 @@ void gen_set_tree_height(int h)
 }
 
 static float g_tree_scale = 1.0f;
+static int g_gap_w = 80, g_gap_h = 50, g_gap_moon = 0;
+static float g_gap_conifer = 0.5f;
+
+void gen_set_clearing(int w, int h, int moon, float conifer)
+{
+    g_gap_w = clampi(w, 16, 640);
+    g_gap_h = clampi(h, 8, 400);
+    g_gap_moon = moon;
+    g_gap_conifer = conifer;
+}
 
 void gen_set_tree_scale(float s)
 {
@@ -2525,6 +2535,124 @@ static void gen_brushwood(sprite_t *s, uint64_t seed)
     sprite_add_clip(s, "idle", CLIP_LOOP, 1, 0, &z0, 1);
 }
 
+/* sky_gap: the night sky seen through a gap in the canopy above a clearing - deep blue at the top, fading into the
+ * dark of the forest towards the bottom and the sides (so the edges do not show), sparse stars, now and then the
+ * moon with a halo. Glowing pixels: the depth fog leaves it alone (it is far, but it is light). */
+static void gen_sky_gap(sprite_t *s, uint64_t seed)
+{
+    rng_t r = rng_seed(seed);
+    int W = g_gap_w, H = g_gap_h;
+    frame_t *f = sprite_add_frame(s, "base", W, H, W / 2, 0);
+    rgb_t bg = mkrgb(6, 11, 13), sky = vary(mkrgb(22, 34, 52), &r, 0.08f), glow = mkrgb(46, 58, 72);
+    float mx = (float)W * rng_range(&r, 0.3f, 0.7f), my = (float)H * rng_range(&r, 0.18f, 0.32f);
+    float mr = rng_range(&r, 3.5f, 5.0f);
+    int moon = g_gap_moon;
+    uint32_t ns = rng_u32(&r);
+    for (int y = 0; y < H; y++)
+        for (int x = 0; x < W; x++) {
+            float e = clampf(fminf((float)x, (float)(W - 1 - x)) / ((float)W * 0.22f), 0.0f, 1.0f);
+            float v = (float)y / (float)H;
+            float k = e * e * (1.0f - powf(v, 1.8f));
+            rgb_t c = rgb_mix(bg, sky, k);
+            if (moon) {
+                float d = hypotf((float)x - mx, ((float)y - my) * 1.1f);
+                float h = clampf(1.0f - (d - mr) / (mr * 3.5f), 0.0f, 1.0f);
+                c = rgb_mix(c, glow, h * h * 0.8f * e);
+            }
+            /* thin veils of cloud */
+            float cl = vnoise2((float)x * 0.05f, (float)y * 0.16f, ns);
+            if (cl > 0.62f) c = rgb_mix(c, rgb_add(c, 10), (cl - 0.62f) * 2.0f * k);
+            cv_glow(f, x, y, c, 0);
+        }
+    int nstar = W * H / 70;
+    for (int i = 0; i < nstar; i++) {
+        int x = rng_between(&r, 1, W - 2), y = rng_between(&r, 0, H - 1);
+        float e = clampf(fminf((float)x, (float)(W - 1 - x)) / ((float)W * 0.22f), 0.0f, 1.0f);
+        float v = (float)y / (float)H;
+        float b = e * (1.0f - v * 1.3f) * rng_range(&r, 0.4f, 1.0f);
+        if (b < 0.15f) continue;
+        if (moon && hypotf((float)x - mx, (float)y - my) < mr * 3.0f) continue;   /* the moon outshines them */
+        const px_t *p = &f->px[y * W + x];
+        cv_glow(f, x, y, rgb_mix(mkrgb(p->r, p->g, p->b), mkrgb(200, 210, 225), b), 0);
+    }
+    if (moon) {
+        /* the moon: a pale disc, lit a little more on one side, darker seas */
+        for (int y = (int)(my - mr - 1); y <= (int)(my + mr + 1); y++)
+            for (int x = (int)(mx - mr - 1); x <= (int)(mx + mr + 1); x++) {
+                float dx = ((float)x + 0.5f - mx) / mr, dy = ((float)y + 0.5f - my) / mr;
+                float d = dx * dx + dy * dy;
+                if (d > 1.0f || x < 0 || y < 0 || x >= W || y >= H) continue;
+                rgb_t c = rgb_scale(mkrgb(226, 228, 212), 0.86f + 0.14f * (-dx * 0.6f - dy * 0.4f));
+                if (vnoise2((float)x * 0.5f, (float)y * 0.5f, ns ^ 7u) > 0.6f) c = rgb_scale(c, 0.84f);
+                if (d > 0.75f) c = rgb_scale(c, 0.93f);
+                cv_glow(f, x, y, c, 1);
+            }
+    }
+    int16_t z0 = 0;
+    sprite_add_clip(s, "idle", CLIP_LOOP, 1, 0, &z0, 1);
+}
+
+/* treeline: the far edge of the forest across a clearing - a dark band of crowns against the sky, pointed (spruce,
+ * pine) or rounded (broadleaf) by the biome, their tops caught by the moon. Far away: the depth fog darkens it. */
+static void gen_treeline(sprite_t *s, uint64_t seed)
+{
+    rng_t r = rng_seed(seed);
+    int W = g_gap_w, H = g_gap_h;
+    frame_t *f = sprite_add_frame(s, "base", W, H, W / 2, H - 1);
+    static float top[640];
+    for (int x = 0; x < W; x++) top[x] = (float)H;
+    /* the crowns one beside the other: the top line is the highest of them at each x */
+    for (float cx = rng_range(&r, -6.0f, 0.0f); cx < (float)W + 6.0f; cx += rng_range(&r, 4.0f, 9.0f)) {
+        int pointed = rng_chance(&r, g_gap_conifer);
+        float ch = (float)H * rng_range(&r, 0.55f, 1.0f);
+        float hw = pointed ? rng_range(&r, 3.0f, 5.0f) : rng_range(&r, 5.0f, 9.0f);
+        for (int x = (int)(cx - hw - 1); x <= (int)(cx + hw + 1); x++) {
+            if (x < 0 || x >= W) continue;
+            float u = fabsf((float)x + 0.5f - cx) / hw;
+            if (u > 1.0f) continue;
+            float t = pointed ? (float)H - ch * (1.0f - u) : (float)H - ch * (0.75f + 0.25f * sqrtf(1.0f - u * u)) + (u > 0.85f ? 3.0f : 0.0f);
+            if (t < top[x]) top[x] = t;
+        }
+    }
+    uint32_t ns = rng_u32(&r);
+    /* ragged: the leaves and twigs break the outline */
+    for (int x = 0; x < W; x++) top[x] += (vnoise2((float)x * 0.45f, 2.0f, ns ^ 5u) - 0.5f) * 3.0f + (hash2f(x, 1, ns) > 0.8f ? 1.0f : 0.0f);
+    for (int x = 0; x < W; x++)
+        for (int y = (int)top[x]; y < H; y++) {
+            if (y < 0) continue;
+            float d = (float)y - top[x];
+            rgb_t c = rgb_scale(mkrgb(16, 26, 26), 0.8f + 0.4f * vnoise2((float)x * 0.3f, (float)y * 0.3f, ns));
+            if (d < 1.0f && vnoise2((float)x * 0.25f, 7.0f, ns ^ 9u) > 0.42f) {
+                /* the moonlit tops, here and there: a faint glowing rim (the fog would swallow the far crowns) */
+                cv_glow(f, x, y, rgb_mix(mkrgb(20, 30, 34), C_MOON, 0.3f), 0);
+                continue;
+            }
+            if (d < 2.0f) c = rgb_mix(c, C_MOON, 0.12f);
+            cv_set(f, x, y, c, 0);
+        }
+    int16_t z0 = 0;
+    sprite_add_clip(s, "idle", CLIP_LOOP, 1, 0, &z0, 1);
+}
+
+/* moonpool: a soft patch of moonlight on the ground of a clearing (translucent, brightest in the middle) */
+static void gen_moonpool(sprite_t *s, uint64_t seed)
+{
+    rng_t r = rng_seed(seed);
+    int W = g_gap_w, H = 9;
+    frame_t *f = sprite_add_frame(s, "base", W, H, W / 2, H / 2);
+    uint32_t ns = rng_u32(&r);
+    for (int y = 0; y < H; y++)
+        for (int x = 0; x < W; x++) {
+            float dx = ((float)x + 0.5f - (float)W * 0.5f) / ((float)W * 0.5f), dy = ((float)y + 0.5f - (float)H * 0.5f) / ((float)H * 0.5f);
+            float d = dx * dx + dy * dy + (vnoise2((float)x * 0.12f, (float)y * 0.4f, ns) - 0.5f) * 0.5f;
+            if (d >= 1.0f) continue;
+            int a = (int)(30.0f * (1.0f - d));
+            if (a > 2) cv_halo(f, x, y, mkrgb(150, 182, 196), a);
+        }
+    int16_t z0 = 0;
+    sprite_add_clip(s, "idle", CLIP_LOOP, 1, 0, &z0, 1);
+}
+
 /* meat: what is left of a dhole pack's kill - an irregular lump of dark red flesh, lit from above, darker
  * underneath, a pale streak of fat, now and then a bone end sticking out. Clips: idle (whole), bite1 .. bite3
  * (smaller and smaller as it is eaten), gone (nothing: eaten up). */
@@ -3082,6 +3210,9 @@ static const genreg_t GENS[] = {
     { "brushwood",      gen_brushwood,      "ground hideout" },
     { "puddle",         gen_puddle,         "ground water" },
     { "meat",           gen_meat,           "ground food" },
+    { "sky_gap",        gen_sky_gap,        "sky background" },
+    { "moonpool",       gen_moonpool,       "light ground" },
+    { "treeline",       gen_treeline,       "tree background far" },
     { "moss_patch",     gen_moss_patch,     "ground small" },
     { "molehill",       gen_molehill,       "ground small" },
     { "rooted",         gen_rooted,         "ground small" },

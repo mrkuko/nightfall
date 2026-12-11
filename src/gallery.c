@@ -656,6 +656,20 @@ static const struct {
     { 74, 80, 0.78f, 0.88f, 40.0f, 75.0f, 1.0f, 3.0f, 1 },
 };
 
+/* Clearings: stretches [c - hw, c + hw] where the rows of trees thin out and the canopy opens. How open x is: 1 in
+ * the middle, fading out over the outer 40 % (soft edges, no sharp wall of trees), 0 outside. */
+typedef struct { float c, hw; } gap_t;
+
+static float gap_open(const gap_t *g, int n, float x)
+{
+    float o = 0;
+    for (int i = 0; i < n; i++) o = fmaxf(o, clampf((g[i].hw - fabsf(x - g[i].c)) / (g[i].hw * 0.4f), 0.0f, 1.0f));
+    return o;
+}
+
+/* how much each row of trees thins out in a clearing (a few trunks stand out in it, further back) */
+static const float ROW_OPEN[] = { 0.85f, 0.95f, 1.0f };
+
 /* A trunk right in front of the camera at one edge of the screen, half out of the picture: thick, its foot low on
  * the screen (close), in front of the creatures. It frames the scene; nothing climbs it. */
 static void place_front_trunk(world_t *w, rng_t *r, int side, const char *name)
@@ -737,14 +751,6 @@ static void build_scene(world_t *w, uint64_t seed)
 #define SD (rng_next(&r) | 1)
 #define FLIP rng_chance(&r, 0.5f)
 
-    /* 1. deep background: a dense row of distant trunks in fog + rear bushes */
-    for (float x = rng_range(&r, -8, 4); x < (float)W + 10; x += rng_range(&r, 7, 20))
-        world_add_object(w, rng_chance(&r, 0.85f) ? "tree_far" : BP("trees", ALL_TREES), x,
-                         G(x) - rng_range(&r, 6, 14), rng_between(&r, 22, 48), FLIP, SD);
-    for (float x = rng_range(&r, -10, 10); x < (float)W + 20; x += rng_range(&r, 26, 50))
-        world_add_object(w, rng_chance(&r, 0.5f) ? "bush_wide" : "bush", x, G(x) - rng_range(&r, 3, 7),
-                         rng_between(&r, 50, 58), FLIP, SD);
-
     /* 2. main trunks by archetype */
     float trunks[8];
     int nt = 0;
@@ -763,12 +769,62 @@ static void build_scene(world_t *w, uint64_t seed)
     case AR_THICKET: trunks[nt++] = (float)W * rng_range(&r, 0.3f, 0.7f); break;
     }
 
-    /* 3. middle ground: rows of trees in the fog, thinner and denser the further back (a clearing has fewer, a
-     *    thicket more); the nearest row keeps away from the main trunks (it can be climbed, the paths must not touch) */
-    float rowgap = ar == AR_CLEARING ? 1.8f : ar == AR_THICKET ? 0.75f : 1.0f;
+    /* 2b. clearings: stretches where the rows of trees thin out, the canopy opens to the night sky and the moon
+     *     shines down on low grass and flowers; a clearing scene is one big one, elsewhere 0-2 small ones away
+     *     from the main trunks */
+    gap_t gaps[2];
+    int ng = 0;
+    if (rng_chance(&r, ar == AR_CLEARING ? 1.0f : ar == AR_THICKET ? 0.15f : ar == AR_GROVE ? 0.4f : 0.65f)) {
+        int want = ar != AR_CLEARING && W > 200 && rng_chance(&r, 0.3f) ? 2 : 1;
+        for (int tries = 0; tries < 30 && ng < want; tries++) {
+            float hw = ar == AR_CLEARING ? (float)W * rng_range(&r, 0.28f, 0.38f)
+                                         : fminf(70.0f, (float)W * rng_range(&r, 0.1f, 0.17f));
+            float c = ar == AR_CLEARING ? (float)W * rng_range(&r, 0.4f, 0.6f) : rng_range(&r, hw * 0.6f, (float)W - hw * 0.6f);
+            int ok = 1;
+            if (ar != AR_CLEARING)
+                for (int i = 0; i < nt; i++) if (fabsf(trunks[i] - c) < hw * 0.8f) ok = 0;
+            for (int k = 0; k < ng; k++) if (fabsf(gaps[k].c - c) < gaps[k].hw + hw + 20.0f) ok = 0;
+            if (!ok) continue;
+            gaps[ng].c = c;
+            gaps[ng].hw = hw;
+            ng++;
+            world_log(w, "a clearing at x %d-%d", (int)(c - hw), (int)(c + hw));
+        }
+    }
+
+    /* 1. deep background: a dense row of distant trunks in fog + rear bushes; across a clearing the far edge of the
+     *    forest instead (crowns against the sky) */
+    for (float x = rng_range(&r, -8, 4); x < (float)W + 10; x += rng_range(&r, 7, 20)) {
+        if (rng_float(&r) < gap_open(gaps, ng, x) * 1.6f - 0.3f) continue;
+        world_add_object(w, rng_chance(&r, 0.85f) ? "tree_far" : BP("trees", ALL_TREES), x,
+                         G(x) - rng_range(&r, 6, 14), rng_between(&r, 22, 48), FLIP, SD);
+    }
+    if (ng) {
+        float conifer = 0, total = 0;
+        const char *tl = g_biome ? sprite_prop(g_biome, "trees") : NULL;
+        for (int i = 0; i < (int)NF_COUNT(ALL_TREES); i++) {
+            float wt = tl ? fmaxf(0.0f, list_weight(tl, ALL_TREES[i])) : 1.0f;
+            total += wt;
+            if (strstr(ALL_TREES[i], "spruce") || strstr(ALL_TREES[i], "pine")) conifer += wt;
+        }
+        for (int k = 0; k < ng; k++) {
+            gen_set_clearing((int)(gaps[k].hw * 2.0f + 60.0f), (int)((float)w->h * rng_range(&r, 0.32f, 0.42f)), 0,
+                             total > 0 ? conifer / total : 0.5f);
+            world_add_object(w, "treeline", gaps[k].c, G(gaps[k].c) - rng_range(&r, 8, 11), 18, FLIP, SD);
+        }
+    }
+    for (float x = rng_range(&r, -10, 10); x < (float)W + 20; x += rng_range(&r, 26, 50))
+        world_add_object(w, rng_chance(&r, 0.5f) ? "bush_wide" : "bush", x, G(x) - rng_range(&r, 3, 7),
+                         rng_between(&r, 50, 58), FLIP, SD);
+
+    /* 3. middle ground: rows of trees in the fog, thinner and denser the further back (a thicket has more); in a
+     *    clearing they thin out; the nearest row keeps away from the main trunks (it can be climbed, the paths
+     *    must not touch) */
+    float rowgap = ar == AR_THICKET ? 0.75f : 1.0f;
     for (int row = 0; row < (int)NF_COUNT(TREE_ROWS); row++) {
         for (float x = rng_range(&r, -10.0f, TREE_ROWS[row].gap0); x < (float)W + 10.0f;
              x += rng_range(&r, TREE_ROWS[row].gap0, TREE_ROWS[row].gap1) * rowgap) {
+            if (rng_float(&r) < gap_open(gaps, ng, x) * ROW_OPEN[row]) continue;
             if (TREE_ROWS[row].climb && (too_close(trunks, nt, x, 26) || x < 6.0f || x > (float)W - 6.0f)) continue;
             place_mid_tree(w, &r, x, BP("trees", ALL_TREES), rng_between(&r, TREE_ROWS[row].z0, TREE_ROWS[row].z1),
                            rng_range(&r, TREE_ROWS[row].s0, TREE_ROWS[row].s1),
@@ -797,12 +853,21 @@ static void build_scene(world_t *w, uint64_t seed)
         }
     }
 
-    /* 4. overhead: canopies (no sky), moonbeams */
-    float cstep = ar == AR_CLEARING ? rng_range(&r, 70, 110) : rng_range(&r, 35, 60);
-    for (float x = rng_range(&r, -20, 20); x < (float)W + 20; x += cstep * rng_range(&r, 0.8f, 1.3f))
+    /* 4. overhead: canopies, open above the clearings: the night sky behind (now and then with the moon), a
+     *    moonbeam down into each clearing and a patch of moonlight on its ground; elsewhere a stray moonbeam */
+    float cstep = rng_range(&r, 35, 60);
+    for (float x = rng_range(&r, -20, 20); x < (float)W + 20; x += cstep * rng_range(&r, 0.8f, 1.3f)) {
+        if (gap_open(gaps, ng, x) > 0.35f) continue;
         world_add_object(w, "canopy", x, -rng_range(&r, 1, 6), rng_between(&r, 66, 112), FLIP, SD);
-    int nbeam = ar == AR_CLEARING ? rng_between(&r, 1, 2) : rng_chance(&r, 0.55f);
-    for (int i = 0; i < nbeam; i++)
+    }
+    for (int k = 0; k < ng; k++) {
+        gen_set_clearing((int)(gaps[k].hw * 2.0f + 50.0f), (int)((float)w->h * 0.62f), k == 0 && rng_chance(&r, 0.55f), 0);
+        world_add_object(w, "sky_gap", gaps[k].c, 0, 2, 0, SD);
+        world_add_object(w, "moonbeam", gaps[k].c + rng_range(&r, 8.0f, 22.0f), 0, 140, 0, SD);
+        gen_set_clearing((int)(gaps[k].hw * 1.6f), 9, 0, 0);
+        world_add_object(w, "moonpool", gaps[k].c, G(gaps[k].c) + 4.0f, 99, 0, SD);
+    }
+    if (rng_chance(&r, ng ? 0.25f : 0.55f))
         world_add_object(w, "moonbeam", rng_range(&r, (float)W * 0.2f, (float)W * 0.95f), 0, 140, 0, SD);
 
     /* 5. bushes with hideouts */
@@ -812,6 +877,7 @@ static void build_scene(world_t *w, uint64_t seed)
     for (int tries = 0; tries < 60 && nbx < nbush && nbx < 16; tries++) {
         float x = rng_range(&r, 10, (float)W - 10);
         if (too_close(trunks, nt, x, 18) || too_close(bx, nbx, x, ar == AR_THICKET ? 22 : 34)) continue;
+        if (gap_open(gaps, ng, x) > 0.5f) continue;            /* (no bushes out in a clearing) */
         bx[nbx++] = x;
         int b = world_add_object(w, BP("bushes", ALL_BUSHES), x, G(x) + 1, rng_between(&r, 88, 91), FLIP, SD);
         if (b >= 0) world_places_from_object(w, b);
@@ -862,8 +928,16 @@ static void build_scene(world_t *w, uint64_t seed)
     int npud = (int)pud + rng_chance(&r, pud - floorf(pud));
     for (int i = 0; i < npud; i++) {
         float x = rng_range(&r, (float)W * 0.1f, (float)W * 0.9f);
+        if (ng && rng_chance(&r, 0.6f)) {                       /* most often out in a clearing */
+            const gap_t *g = &gaps[rng_int(&r, ng)];
+            x = clampf(g->c + rng_range(&r, -g->hw * 0.6f, g->hw * 0.6f), (float)W * 0.1f, (float)W * 0.9f);
+        }
         world_add_object(w, "puddle", x, G(x) + 5, 99, 0, SD);
     }
+    /* a clearing's meadow: low grass and flowers all over it */
+    for (int k = 0; k < ng; k++)
+        for (float x = gaps[k].c - gaps[k].hw * 0.85f; x < gaps[k].c + gaps[k].hw * 0.85f; x += fg_gap(&r, 3.0f, 8.0f))
+            world_add_object(w, BP("plants_far", ALL_FAR), x, G(x) + rng_range(&r, 1, 3), rng_between(&r, 99, 104), FLIP, SD);
     for (int i = 0; i < rng_between(&r, 1, 4); i++) {
         float x = rng_range(&r, 0, (float)W);
         world_add_object(w, BP("fungi", ALL_FUNGI), x, G(x) + 2, 106, 0, SD);
