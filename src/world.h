@@ -307,7 +307,7 @@ typedef struct {
 } weather_t;
 
 /* --- events (src/event.c): rare, mysterious happenings; one at a time, with their own rng stream --- */
-enum { EV_NONE, EV_FIREFLIES, EV_DHOLES, EV_BATS, EV_GHOST, EV_BEAR, EV_COUNT };
+enum { EV_NONE, EV_FIREFLIES, EV_DHOLES, EV_BATS, EV_GHOST, EV_BEAR, EV_ROE, EV_COUNT };
 #define EV_MAX_FF 16
 #define EV_MAX_PRINT 128
 /* a footprint of the ghost walk: a pale frosted shoe print that seeps in heel to toe, stays, and once the trail
@@ -339,6 +339,8 @@ typedef struct {
     /* dhole chase: after it the pack may come back with its kill (phase 1 = they are away, back in dwait s) */
     int      dphase;
     float    dwait, ddir;       /* ddir: the way the chase ran (+1 = to the right: they come back from the right) */
+    /* roe deer herd: one of them may bark in alarm after ralarm s (< 0: they go on calmly), all bound off */
+    float    ralarm, rdir;
     /* ghost walk: something unseen walks slowly through the fog; only its footprints and the fog it parts show */
     float    gx, gz, gdir;      /* where it is (x, depth) and which way it walks */
     float    gfy;               /* y of its feet */

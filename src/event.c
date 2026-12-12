@@ -32,6 +32,11 @@
  * in the fog, the trunks of the rows passing in front of it). Now and then it pulls up halfway, stands up on its hind
  * legs or sniffs the air, and runs on.
  *
+ * Roe deer herd: far back, like the bear, three to five roe deer (often with a buck among them) come walking in a
+ * loose line, each in its own row; somewhere on the way they spread out and graze, nibble leaves, lift their heads,
+ * lick a flank, now and then one lies down for a moment - then they walk on and leave over the other edge. Sometimes
+ * one of them barks in alarm: they all stop and look, and the herd bounds away.
+ *
  * Bat swarm: out of one spot (a hollow in a trunk, else a branch high up) bats pour out one after another,
  * rise in a loose column, then scatter across the sky in zigzags; most leave over the edges, one or two stay
  * and go on as ordinary bats.
@@ -493,6 +498,121 @@ static void update_bear(world_t *w, event_t *e, float dt)
     e->next = rng_range(&e->rng, 180.0f, 420.0f);
 }
 
+/* --- roe deer herd ---------------------------------------------------------------------------------------- */
+
+#define ROE_MAX     5
+#define ROE_TIMEOUT 300.0f
+
+static void roe_step(event_t *e, step_t *st, int *n, int kind, float x, int z, int anim, float d0, float d1)
+{
+    memset(&st[*n], 0, sizeof st[*n]);
+    st[*n].kind = kind;
+    st[*n].x = x;
+    st[*n].z = z;
+    st[*n].anim = anim;
+    st[*n].dur = d0 > 0 ? rng_range(&e->rng, d0, d1) : 0.0f;
+    st[*n].place = -1;
+    (*n)++;
+}
+
+static int start_roe(world_t *w)
+{
+    event_t *e = &w->ev;
+    if (!lib_find(w->lib, "roe")) return 0;
+    float W = (float)w->w;
+    float dir = rng_chance(&e->rng, 0.5f) ? 1.0f : -1.0f;
+    float edge0 = dir > 0 ? -20.0f : W + 20.0f;
+    float edge1 = dir > 0 ? W + 25.0f : -25.0f;
+    int n = rng_between(&e->rng, 3, ROE_MAX);
+    int buck = rng_chance(&e->rng, 0.6f) && lib_find(w->lib, "roebuck") ? rng_int(&e->rng, n) : -1;
+    /* where they stop: around a spot in the middle part of the screen, each a little apart */
+    float xc = W * rng_range(&e->rng, 0.3f, 0.7f);
+    e->kind = EV_ROE;
+    e->t = 0;
+    e->flash = 0;
+    e->gone = 0;
+    e->n = 0;
+    e->rdir = dir;
+    e->ralarm = rng_chance(&e->rng, 0.35f) ? rng_range(&e->rng, 25.0f, 45.0f) : -1.0f;
+    float back = 0;                                 /* how far behind the first one this one walks */
+    for (int k = 0; k < n; k++) {
+        /* far back, like the bear (behind the two nearer rows of trees), each in its own row */
+        int z = 59 + (k * 2 + rng_between(&e->rng, 0, 1)) % 6;
+        int i = actor_spawn(w, k == buck ? "roebuck" : "roe", edge0 - dir * back, 0, NAV_GROUND, z);
+        if (i < 0) break;
+        actor_t *a = &w->act[i];
+        a->facing = (int)dir;
+        a->speed_mul = rng_range(&e->rng, 0.9f, 1.1f);
+        step_t st[MAX_PLAN];
+        int m = 0;
+        float xs = xc - dir * back * 0.6f + rng_range(&e->rng, -8.0f, 8.0f);
+        roe_step(e, st, &m, ST_MOVE, xs, z, 0, 0, 0);
+        int acts = rng_between(&e->rng, 2, 4);
+        for (int j = 0; j < acts; j++) {
+            float u = rng_float(&e->rng);
+            if (u < 0.45f) roe_step(e, st, &m, ST_ANIM, 0, z, A_EAT, 5.0f, 10.0f);          /* grazes */
+            else if (u < 0.6f) roe_step(e, st, &m, ST_ANIM, 0, z, A_SNIFF, 3.0f, 6.0f);     /* nibbles a leaf */
+            else if (u < 0.75f) roe_step(e, st, &m, ST_ANIM, 0, z, A_ALERT, 2.0f, 4.0f);    /* head up */
+            else if (u < 0.85f) roe_step(e, st, &m, ST_ANIM, 0, z, A_LOOK, 2.0f, 4.0f);     /* looks this way */
+            else if (u < 0.95f) roe_step(e, st, &m, ST_ANIM, 0, z, A_GROOM, 2.0f, 4.0f);    /* licks a flank */
+            else roe_step(e, st, &m, ST_ANIM, 0, z, A_REST, 6.0f, 10.0f);                   /* lies down a while */
+            /* between two things a few steps on */
+            if (j + 1 < acts && rng_chance(&e->rng, 0.5f))
+                roe_step(e, st, &m, ST_MOVE, xs + dir * rng_range(&e->rng, 4.0f, 14.0f), z, 0, 0, 0);
+        }
+        roe_step(e, st, &m, ST_MOVE, edge1 + dir * back * 0.3f, z, 0, 0, 0);
+        roe_step(e, st, &m, ST_DESPAWN, 0, z, 0, 0, 0);
+        actor_script(w, a, IN_PASS, st, m);
+        e->id[e->n++] = (i << 16) | (int)(a->id & 0xffff);
+        back += rng_range(&e->rng, 14.0f, 24.0f);
+    }
+    if (!e->n) { e->kind = EV_NONE; return 0; }
+    world_log(w, "%d roe deer come far back between the trees%s", e->n, buck >= 0 ? ", a buck among them" : "");
+    return 1;
+}
+
+static void update_roe(world_t *w, event_t *e, float dt)
+{
+    e->t += dt;
+    int live = 0;
+    for (int k = 0; k < e->n; k++) if (member(w, e, k)) live++;
+    if (e->ralarm >= 0 && e->t >= e->ralarm) {
+        /* one of those on the screen barks: the others lift their heads for a moment, then they all bound off
+         * the way they were going */
+        e->ralarm = -1.0f;
+        int barker = -1;
+        for (int k = 0; k < e->n && barker < 0; k++) {
+            actor_t *a = member(w, e, k);
+            if (a && a->x > 4.0f && a->x < (float)w->w - 4.0f) barker = k;
+        }
+        if (barker >= 0) {
+            float edge1 = e->rdir > 0 ? (float)w->w + 25.0f : -25.0f;
+            for (int k = 0; k < e->n; k++) {
+                actor_t *a = member(w, e, k);
+                if (!a) continue;
+                step_t st[4];
+                int m = 0;
+                int z = a->lane_z;
+                if (k == barker) roe_step(e, st, &m, ST_ANIM, 0, z, A_CALL, 1.8f, 2.6f);
+                else roe_step(e, st, &m, ST_ANIM, 0, z, A_ALERT, 0.8f, 1.6f);
+                st[m].kind = ST_FACE; st[m].x = edge1; st[m].place = -1; m++;
+                roe_step(e, st, &m, ST_RUNTO, edge1, z, 0, 0, 0);
+                roe_step(e, st, &m, ST_DESPAWN, 0, z, 0, 0, 0);
+                actor_script(w, a, IN_FLEE, st, m);
+            }
+            world_log(w, "a roe deer barks, the herd bounds away");
+        }
+    }
+    if (live && e->t < ROE_TIMEOUT) return;
+    for (int k = 0; k < e->n; k++) {
+        actor_t *a = member(w, e, k);
+        if (a) { a->alive = 0; w->population--; }    /* (cannot happen, but: stuck somewhere) */
+    }
+    e->kind = EV_NONE;
+    e->n = 0;
+    e->next = rng_range(&e->rng, 180.0f, 420.0f);
+}
+
 /* --- ghost walk ------------------------------------------------------------------------------------------- */
 
 #define GH_HUSH      4.5f       /* the silence before the first step */
@@ -875,6 +995,7 @@ int event_start(world_t *w, const char *name)
     if (!strcmp(name, "bats")) return start_bats(w);
     if (!strcmp(name, "ghost")) return start_ghost(w);
     if (!strcmp(name, "bear")) return start_bear(w);
+    if (!strcmp(name, "roe")) return start_roe(w);
     if (!strcmp(name, "lightning")) return weather_strike(w, 0);
     if (!strcmp(name, "stag")) return weather_strike(w, 1);
     return 0;
@@ -1005,6 +1126,10 @@ void events_update(world_t *w, float dt)
         update_bear(w, e, dt);
         return;
     }
+    if (e->kind == EV_ROE) {
+        update_roe(w, e, dt);
+        return;
+    }
     if (e->pending != EV_NONE) {
         prepare(w, e, dt);
         return;
@@ -1025,6 +1150,7 @@ void events_update(world_t *w, float dt)
         [EV_BATS]      = w->t < 600.0f ? 2.0f : 0.8f,  /* mostly early in the night (the scene is young), now and then later too */
         [EV_FIREFLIES] = 1.0f,
         [EV_BEAR]      = lib_find(w->lib, "bear") ? 0.7f : 0.0f,    /* a bear goes by far back between the trees */
+        [EV_ROE]       = lib_find(w->lib, "roe") ? 1.0f : 0.0f,     /* a herd of roe deer far back */
     };
     float quiet = 2.5f, total = quiet;                 /* nothing happens: a calm stretch */
     for (int k = 1; k < EV_COUNT; k++) total += wt[k];
@@ -1039,6 +1165,7 @@ void events_update(world_t *w, float dt)
     if (pick == EV_DHOLES && start_dholes(w)) return;
     if (pick == EV_BATS && start_bats(w)) return;
     if (pick == EV_BEAR && start_bear(w)) return;
+    if (pick == EV_ROE && start_roe(w)) return;
     if (pick != EV_FIREFLIES) return;                  /* could not start: asks again in 20 s */
     e->pending = EV_FIREFLIES;
     e->prep = PREP_TIME;

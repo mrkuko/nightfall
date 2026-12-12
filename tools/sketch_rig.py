@@ -4630,12 +4630,242 @@ end
                   dict(pupil=('e', '140a06'), nose=('N', '120c0a')), clips, profile)
 
 
+def roe(out, buck=False):
+    """Roe deer (a doe; buck=True: the roebuck, the same deer with short antlers) coloured straight from the painted
+    reference tools/ref/roe_ref.png (painted over the empty pixel grid tools/ref/roe_pixgrid.png: 5 x 4 poses), like
+    the bear: every sprite pixel is the median of 4 x 4 samples of the painting, every pose a painted one - the
+    walk (4 frames) and the bounding run (5) too; the variants only move a head by whole pixels. The eye is one
+    dark pixel on the painted eye, the nose a dark pixel on the tip of the muzzle. Small: the size it has far
+    back, behind the rows of trees (the herd that goes by there)."""
+    from PIL import Image
+    here = os.path.dirname(os.path.abspath(__file__))
+    im = Image.open(os.path.join(here, 'ref', 'roe_ref.png')).convert('RGB')
+    rpx, (RW, RH) = im.load(), im.size
+    SP = 9.0                                  # reference px per sprite px: the painted stand is 21 px long
+    FW, FH, OX, OY = 32, 27, 17, 25           # frame size and anchor (the bottom row of the hooves)
+    MIN = 4                                   # samples of 16 on the deer for a pixel (the slim legs need few)
+    CELLS = ['stand', 'graze', 'alert', 'look', 'lick',
+             'walk0', 'walk1', 'walk2', 'walk3', 'lie',
+             'b0', 'b1', 'b2', 'b3', 'b4',
+             'gstep', 'browse', 'leap', 'land', 'bark']
+    GROUND = (237.5, 476.5, 718.5, 977.5)     # the hooves' bottom in every row of the painting
+    # the painted eyes (reference px): only hints, find_eye measures them; 'look' faces the viewer (both eyes and
+    # the nose painted, left as they are)
+    EYEHINT = dict(stand=(236, 87), graze=(538, 214), alert=(840, 66), lick=(1405, 91),
+                   walk0=(238, 333), walk1=(550, 333), walk2=(860, 335), walk3=(1168, 336), lie=(1453, 373),
+                   b0=(230, 588), b1=(549, 576), b2=(858, 567), b3=(1164, 593), b4=(1472, 587),
+                   gstep=(237, 943), browse=(521, 797), leap=(839, 814), land=(1163, 848), bark=(1459, 807))
+
+    def cell_xy(cell):
+        i = CELLS.index(cell)
+        return 162.3 + 308.1 * (i % 5), GROUND[i // 5]
+
+    def opaque(c):
+        return abs(c[0] - 11) + abs(c[1] - 15) + abs(c[2] - 18) > 24
+
+    def sample(cell, u, v):
+        """the painted colour at (u, v) sprite px from the cell's anchor, or None off the deer: 4 x 4 samples
+        over one sprite pixel, at least MIN of them on the deer, their median colour"""
+        ax, gy = cell_xy(cell)
+        cx, cy = ax + u * SP, gy + v * SP
+        got = []
+        for dx in (-0.3, -0.1, 0.1, 0.3):
+            for dy in (-0.3, -0.1, 0.1, 0.3):
+                rx, ry = int(cx + dx * SP), int(cy + dy * SP)
+                if 0 <= rx < RW and 0 <= ry < RH and opaque(rpx[rx, ry]):
+                    got.append(rpx[rx, ry])
+        if len(got) < MIN:
+            return None
+        got.sort(key=lambda c: c[0] * 3 + c[1] * 6 + c[2])
+        return got[len(got) // 2]
+
+    def find_eye(cell):
+        """The painted eye: the centre of the dark spot nearest to the hint, in sprite px from the anchor."""
+        ax, gy = cell_xy(cell)
+        hx, hy = EYEHINT[cell]
+        R = 6
+        dark = {(x, y) for x in range(int(hx) - R, int(hx) + R) for y in range(int(hy) - R, int(hy) + R)
+                if sum(rpx[x, y]) < 100}
+        best, bd = (hx, hy), 1e9
+        while dark:
+            st, comp = [dark.pop()], []
+            while st:
+                q = st.pop()
+                comp.append(q)
+                for ddx in (-1, 0, 1):
+                    for ddy in (-1, 0, 1):
+                        n_ = (q[0] + ddx, q[1] + ddy)
+                        if n_ in dark:
+                            dark.remove(n_)
+                            st.append(n_)
+            if len(comp) < 4:
+                continue
+            cx = sum(q[0] for q in comp) / len(comp)
+            cy = sum(q[1] for q in comp) / len(comp)
+            d = (cx - hx) ** 2 + (cy - hy) ** 2
+            if d < bd:
+                best, bd = (cx, cy), d
+        return (best[0] - ax) / SP, (best[1] - gy) / SP
+
+    EYES = {c: find_eye(c) for c in EYEHINT}
+
+    def shift(dx, dy):
+        """the inverse of moving a region by whole sprite pixels (dy < 0 = up)"""
+        return lambda u, v: (u - dx, v - dy)
+
+    ident = lambda u, v: (u, v)
+
+    def build(cell, layers=(), eye=True):
+        """layers: (cls, region, inverse transform) from the top down; the region is tested where the pixel is
+        drawn (a moved head leaves no gap behind). The rest of the cell is 'body'. eye: open (False = closed)."""
+        g = [[None] * FW for _ in range(FH)]
+        src = [[None] * FW for _ in range(FH)]      # where in the cell each pixel took its colour from
+        for Y in range(FH):
+            for X in range(FW):
+                u = X + 0.5 - OX
+                v = Y + 0.5 - (OY + 1)
+                for cls, region, inv in list(layers) + [('body', lambda a, b: True, ident)]:
+                    if not region(u, v):
+                        continue
+                    su, sv = inv(u, v)
+                    c = sample(cell, su, sv)
+                    if c:
+                        g[Y][X] = (cls, c)
+                        src[Y][X] = (su, sv)
+                    break
+        # lone pixels (a stray hair) go; two together stay (a hoof)
+        for Y in range(FH):
+            for X in range(FW):
+                if g[Y][X] and not any(0 <= X + i < FW and 0 <= Y + j < FH and g[Y + j][X + i]
+                                       for i, j in ((1, 0), (-1, 0), (0, 1), (0, -1))):
+                    g[Y][X] = None
+                    src[Y][X] = None
+        if cell in EYES:
+            # the eye: ONE dark pixel, the one that sampled the painted eye's centre; closed = the fur above it
+            ex_, ey_ = EYES[cell]
+            best, bd = None, 0.7 ** 2
+            for Y in range(FH):
+                for X in range(FW):
+                    if src[Y][X]:
+                        d = (src[Y][X][0] - ex_) ** 2 + (src[Y][X][1] - ey_) ** 2
+                        if d < bd:
+                            best, bd = (X, Y), d
+            if best:
+                X, Y = best
+                if eye:
+                    g[Y][X] = ('pupil', None)
+                elif Y > 0 and g[Y - 1][X] and g[Y - 1][X][0] == 'body':
+                    g[Y][X] = g[Y - 1][X]
+                # the black nose: the tip of the muzzle, the frontmost pixel near the eye (the lick: the head looks
+                # back, the muzzle is the leftmost one)
+                rows = range(max(0, Y - 2), min(FH, Y + 4))
+                if cell == 'lick':
+                    tip = min(((x, y) for y in rows for x in range(0, X) if g[y][x]),
+                              key=lambda p: (p[0], -p[1]), default=None)
+                else:
+                    tip = max(((x, y) for y in rows for x in range(X + 1, FW) if g[y][x]),
+                              key=lambda p: (p[0], -p[1]), default=None)
+                if tip:
+                    g[tip[1]][tip[0]] = ('nose', None)
+                if buck:
+                    # short upright antlers growing from the crown right above the eye (in front of the ears): three
+                    # pixels up from the top of the head in that column, a little tine forward, the tip pale
+                    d = -1 if cell == 'lick' else 1
+                    top = Y
+                    while top > 0 and top > Y - 4 and g[top - 1][X]:
+                        top -= 1
+                    for (ax_, ay_, k) in ((0, -1, 'antler'), (0, -2, 'antler'), (d, -2, 'antler'), (0, -3, 'tip')):
+                        x_, y_ = X + ax_ * d, top + ay_
+                        if 0 <= x_ < FW and 0 <= y_ < FH:
+                            g[y_][x_] = (k, None)
+        return g
+
+    def moved(region, dx, dy):
+        """a head moved by whole pixels; the region is where it is drawn"""
+        return ('body', region, shift(dx, dy))
+
+    head_stand = lambda u, v: u > 5.0 and v < -13.0
+    head_graze = lambda u, v: u > 4.5 and v > -8.0
+    head_lick = lambda u, v: -4.0 < u < 6.0 and v < -12.5
+    head_browse = lambda u, v: u > 2.0 and v < -17.0
+    tex = []
+    tex.append(('stand', build('stand')))
+    tex.append(('stand_blink', build('stand', eye=False)))
+    tex.append(('nod', build('stand', [moved(head_stand, 0, 1)])))
+    tex.append(('graze', build('graze')))
+    tex.append(('graze2', build('graze', [moved(head_graze, 0, -1)])))
+    tex.append(('gstep', build('gstep')))
+    tex.append(('alert', build('alert')))
+    tex.append(('alert_blink', build('alert', eye=False)))
+    if not buck:
+        tex.append(('look', build('look')))
+    tex.append(('lick', build('lick')))
+    tex.append(('lick2', build('lick', [moved(head_lick, 0, 1)], eye=False)))
+    for i in range(4):
+        tex.append(('walk%d' % i, build('walk%d' % i)))
+    tex.append(('lie', build('lie')))
+    tex.append(('lie_blink', build('lie', eye=False)))
+    for i in range(5):
+        tex.append(('b%d' % i, build('b%d' % i)))
+    tex.append(('browse', build('browse')))
+    tex.append(('browse2', build('browse', [moved(head_browse, 0, -1)])))
+    tex.append(('leap', build('leap')))
+    tex.append(('land', build('land')))
+    tex.append(('bark', build('bark')))
+
+    name = 'roebuck' if buck else 'roe'
+    header = """# %s — generated by tools/sketch_rig.py (coloured from the painted reference tools/ref/roe_ref.png)
+sprite %s
+tags creature ground medium mammal rare
+anchor %d %d
+palette
+PALETTE
+end
+""" % ('roe deer, the buck (short antlers)' if buck else 'roe deer (a doe)', name, OX, OY)
+    clips = """
+clip idle loop fps=4 : stand*10 stand_blink stand*6 nod*3 stand*4 stand_blink stand*3
+clip graze loop fps=4 : graze*3 graze2 graze*2 graze2 graze*3 gstep*2 graze*2 graze2 graze*3
+clip browse loop fps=4 : browse*2 browse2 browse*2 browse2 browse browse2 browse*3
+clip alert loop fps=3 : alert*8 alert_blink alert*5
+clip look loop fps=3 : LOOK*8 stand*3 stand_blink stand*2
+clip lick loop fps=5 : lick lick2 lick lick2 lick lick2 lick*3 stand*3
+clip lie loop fps=2 : lie*10 lie_blink lie*8
+clip bark loop fps=4 : alert*2 bark alert bark*2 alert*3 bark alert*2
+clip walk loop fps=5 speed=7 : walk0 walk1 walk2 walk3
+clip run loop fps=12 speed=50 : b0 b1 b2 b3 b4
+clip run_in once fps=8 : leap
+clip run_out once fps=8 : land
+""".replace('LOOK', 'alert' if buck else 'look')
+    profile = """creature
+  move ground
+  lane -0.15
+  speed walk=7 run=50
+  anim idle=idle move=walk run=run look=look alert=alert eat=graze sniff=browse groom=lick rest=lie call=bark
+  intents wander=3 forage=4 look=2 leave=2
+  homes edge
+  fear 0.8
+  curiosity 0.3
+  size medium
+  rare 1
+  point head 9 -16
+end
+end
+"""
+    emit_textured(out, header, tex, dict(body=(24, '')),
+                  dict(pupil=('e', '140a06'), nose=('N', '120c0a'), antler=('A', '4a3424'), tip=('T', 'b8a888')),
+                  clips, profile)
+
+
+def roebuck(out):
+    roe(out, buck=True)
+
+
 CREATURES = {
     'rabbit': rabbit, 'squirrel': squirrel, 'fox': fox, 'owl': owl, 'hedgehog': hedgehog,
     'mouse': mouse, 'frog': frog, 'snail': snail, 'beetle': beetle, 'moth': moth, 'bat': bat,
     'eyes': eyes, 'spirit': spirit, 'deer': deer, 'spirit_stag': spirit_stag,
     'badger': badger, 'boar': boar, 'wildcat': wildcat, 'weasel': weasel, 'dormouse': dormouse,
-    'dhole': dhole, 'bear': bear, 'marten': marten, 'mole': mole, 'salamander': salamander, 'slug': slug, 'stag_beetle': stag_beetle, 'spider': spider,
+    'dhole': dhole, 'bear': bear, 'roe': roe, 'roebuck': roebuck, 'marten': marten, 'mole': mole, 'salamander': salamander, 'slug': slug, 'stag_beetle': stag_beetle, 'spider': spider,
 }
 
 
