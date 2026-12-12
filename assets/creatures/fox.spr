@@ -822,6 +822,7 @@ creature
   size medium
   chases rabbit mouse mole
   scares rabbit squirrel mouse hedgehog frog mole
+  meets badger            # stops nose to nose with a badger and sniffs it
   point head 12 -15
 end
 end

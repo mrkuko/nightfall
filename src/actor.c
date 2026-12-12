@@ -21,7 +21,7 @@ static const char *ANIM_NAMES[A_COUNT] = {
 
 static const char *INTENT_NAMES[IN_COUNT] = {
     "none", "wander", "forage", "look", "groom", "rest", "hide", "peek", "leave",
-    "climb", "perch", "flee", "follow", "watch", "pass", "hover", "sniff", "emerge", "vanish", "roost", "chase", "frolic", "hunt", "shelter", "wallow", "dig", "bedding", "call", "drink"
+    "climb", "perch", "flee", "follow", "watch", "pass", "hover", "sniff", "emerge", "vanish", "roost", "chase", "frolic", "hunt", "shelter", "wallow", "dig", "bedding", "call", "drink", "meet"
 };
 
 const char *intent_name(int i) { return (i >= 0 && i < IN_COUNT) ? INTENT_NAMES[i] : "?"; }
@@ -132,6 +132,7 @@ void profile_parse(const sprite_t *s, profile_t *p)
     p->rare = (v = sprite_prop(s, "rare")) ? atoi(v) : 0;
     p->burrow = (v = sprite_prop(s, "burrow")) ? atoi(v) : 0;
     if ((v = sprite_prop(s, "scares"))) snprintf(p->scares, sizeof p->scares, " %s ", v);
+    if ((v = sprite_prop(s, "meets"))) snprintf(p->meets, sizeof p->meets, " %s ", v);
     p->attracted_glow = (v = sprite_prop(s, "attracted")) && strstr(v, "glow");
     if ((v = sprite_prop(s, "point.head"))) sscanf(v, "%d %d", &p->head_dx, &p->head_dy);
     if ((v = sprite_prop(s, "point.mouth"))) sscanf(v, "%d %d", &p->mouth_dx, &p->mouth_dy);
@@ -2541,12 +2542,120 @@ static int exec_step(world_t *w, actor_t *a, step_t *s, float dt)
         a->y -= 38.0f * dt;
         return a->bob > 1.3f || a->y < 6.0f;
     }
+    case ST_MEET: {
+        /* nose to nose: it waits (at most a few seconds) until the other one stands in front of it at its own meet
+         * step, then both sniff together; when the other one has gone on (or is gone) it goes on too */
+        actor_t *o = s->place >= 0 && s->place < w->nact ? &w->act[s->place] : NULL;
+        if (!o || !o->alive || o->hidden || (o->id & 0xffff) != (uint32_t)s->anim) return 1;
+        if (fabsf(o->x - a->x) > 0.5f) a->facing = o->x < a->x ? -1 : 1;
+        int there = o->step < o->nplan && o->plan[o->step].kind == ST_MEET &&
+                    fabsf(o->x - a->x) < (float)(a->prof.head_dx + o->prof.head_dx) + 8.0f;
+        if (!there) {
+            if (s->y > 0) return 1;                     /* they have sniffed, the other one goes on */
+            set_anim(a, A_IDLE);
+            return a->step_t > 8.0f;
+        }
+        set_anim(a, A_SNIFF);
+        s->y += dt;
+        return s->y >= s->dur;
+    }
     case ST_DESPAWN:
         world_log(w, "%s#%u left", a->spr->name, a->id);
         remove_actor(w, a);
         return 1;
     }
     return 1;
+}
+
+
+/* ------------------------------------------------------------------ */
+/* two creatures meet (M7)                                             */
+/* ------------------------------------------------------------------ */
+
+/* calm enough to stop for a meeting */
+static int meet_free(const world_t *w, const actor_t *a)
+{
+    if (!a->alive || a->hidden || a->scripted || a->nav != NAV_GROUND || a->path >= 0 || a->meat ||
+        in_transition(a) || a->fear > 0.25f || a->meet_cool > 0)
+        return 0;
+    if (a->x < 24.0f || a->x > (float)w->w - 24.0f) return 0;
+    return a->intent == IN_WANDER || a->intent == IN_FORAGE || a->intent == IN_SNIFF || a->intent == IN_LOOK ||
+           a->intent == IN_PASS;
+}
+
+/* The nearest creature it meets (" badger " in its `meets`) that is free too, close enough and in a row not far
+ * from its own; -1 = none. */
+static int meet_partner(world_t *w, actor_t *a)
+{
+    char key[NF_NAME + 2];
+    int best = -1;
+    float bd = 80.0f;
+    for (int i = 0; i < w->nact; i++) {
+        actor_t *o = &w->act[i];
+        if (o == a || !meet_free(w, o)) continue;
+        snprintf(key, sizeof key, " %s ", o->spr->name);
+        if (!strstr(a->prof.meets, key)) continue;
+        if (abs(o->lane_z - a->lane_z) > 14) continue;
+        float d = fabsf(o->x - a->x);
+        if (d < bd && d > 6.0f) { bd = d; best = i; }
+    }
+    return best;
+}
+
+/* One side of the meeting: notices the other (ears up), walks up to it nose to nose in the shared row, sniffs it
+ * (ST_MEET, both together), then: 0 = they part, each walks off the way it came; 1 = this one gives way (alert, then
+ * it trots off); 2 = the other one gives way (this one watches it go); 3 = a tense moment, both stiff, then the
+ * one that gives way runs off further. */
+static void meet_plan(world_t *w, actor_t *a, actor_t *o, float xm, int zm, float sniff, int outcome, int yields)
+{
+    float dir = o->x < a->x ? -1.0f : 1.0f;          /* where the other one is */
+    int z0 = a->lane_z;
+    plan_clear(a);
+    a->intent = IN_MEET;
+    a->intent_age = 0;
+    a->target = actor_index(w, o);
+    step_t *s = plan_push(a, ST_FACE);
+    if (s) s->x = o->x;
+    push_anim(a, A_ALERT, rng_range(&w->rng, 0.6f, 1.3f));
+    /* straight up to it (no pauses on the way), then into the shared row: noses at one height */
+    s = plan_push(a, ST_MOVE);
+    if (s) { s->x = xm - dir * (float)(a->prof.head_dx + 1); s->z = zm; }
+    s = plan_push(a, ST_DEPTH);
+    if (s) { s->z = zm; s->dur = 0.5f; }
+    s = plan_push(a, ST_FACE);
+    if (s) s->x = xm;
+    s = plan_push(a, ST_MEET);
+    if (s) { s->place = actor_index(w, o); s->anim = (int)(o->id & 0xffff); s->dur = sniff; s->y = 0; }
+    float away = clampf(a->x - dir * rng_range(&w->rng, 30.0f, 55.0f), -20.0f, (float)w->w + 20.0f);
+    if (outcome == 0) {
+        push_anim(a, A_LOOK, rng_range(&w->rng, 0.6f, 1.4f));
+        plan_ground_move(w, a, away, 0, z0);
+    } else if (yields) {
+        push_anim(a, A_ALERT, outcome == 3 ? rng_range(&w->rng, 1.5f, 2.5f) : rng_range(&w->rng, 0.4f, 0.9f));
+        float dest = outcome == 3 ? away - dir * 40.0f : away - dir * 15.0f;
+        plan_ground_move(w, a, clampf(dest, -30.0f, (float)w->w + 30.0f), 1, z0);
+    } else {
+        if (outcome == 3) push_anim(a, A_ALERT, rng_range(&w->rng, 1.5f, 2.5f));
+        push_anim(a, A_LOOK, rng_range(&w->rng, 1.5f, 3.0f));      /* watches it go, then goes its own way */
+    }
+    a->meet_cool = rng_range(&w->rng, 120.0f, 240.0f);
+}
+
+static void start_meet(world_t *w, actor_t *a, actor_t *o)
+{
+    float xm = clampf((a->x + o->x) * 0.5f, 30.0f, (float)w->w - 30.0f);
+    int zm = (a->lane_z + o->lane_z) / 2;
+    float sniff = rng_range(&w->rng, 2.0f, 4.0f);
+    float u = rng_float(&w->rng);
+    int outcome = u < 0.45f ? 0 : u < 0.8f ? 1 : 3;
+    /* who gives way: the more fearful one (between equals either) */
+    int a_yields = a->prof.fear != o->prof.fear ? a->prof.fear > o->prof.fear : rng_chance(&w->rng, 0.5f);
+    meet_plan(w, a, o, xm, zm, sniff, outcome, a_yields);
+    meet_plan(w, o, a, xm, zm, sniff, outcome, !a_yields);
+    const actor_t *y = a_yields ? a : o;
+    if (outcome == 0) world_log(w, "%s#%u and %s#%u sniff each other and part", a->spr->name, a->id, o->spr->name, o->id);
+    else world_log(w, "%s#%u and %s#%u sniff each other, %sthe %s gives way", a->spr->name, a->id, o->spr->name, o->id,
+                   outcome == 3 ? "a tense moment, " : "", y->spr->name);
 }
 
 void actor_set_intent(world_t *w, actor_t *a, int intent) { plan_intent(w, a, intent); }
@@ -2623,7 +2732,7 @@ void actor_update(world_t *w, actor_t *a, float dt)
      * a creature it likes to chase and dash after it (about a 25 % chance per few-second activity) */
     if (a->prof.chases[0] && !a->scripted && a->nav == NAV_GROUND && !a->hidden && !in_transition(a) &&
         a->intent != IN_CHASE && a->intent != IN_FLEE && a->intent != IN_HIDE && a->intent != IN_LEAVE &&
-        a->fear < 0.3f) {
+        a->intent != IN_MEET && a->fear < 0.3f) {
         int asleep = a->intent == IN_REST || a->intent == IN_SHELTER;     /* lying under the leaves too */
         float rate = (asleep ? 0.012f : 0.09f) * (0.5f + a->prof.curiosity);
         if (rng_float(&w->rng) < rate * dt && chase_target(w, a, (float)w->w) >= 0) {
@@ -2661,6 +2770,14 @@ void actor_update(world_t *w, actor_t *a, float dt)
             plan_interrupt(a, st, 1);
             world_log(w, "%s#%u lifts its head and listens", a->spr->name, a->id);
         }
+    }
+
+    /* two creatures that meet (a fox and a badger): one of them notices the other close by and they come together
+     * nose to nose */
+    if (a->meet_cool > 0) a->meet_cool -= dt;
+    if (a->prof.meets[0] && meet_free(w, a) && rng_float(&w->rng) < 0.12f * (0.5f + a->prof.curiosity) * dt) {
+        int o = meet_partner(w, a);
+        if (o >= 0) start_meet(w, a, &w->act[o]);
     }
 
     /* rain starts: a creature that dislikes it breaks off a calm activity and heads for the leaves */

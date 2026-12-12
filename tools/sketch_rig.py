@@ -843,6 +843,7 @@ clip trot loop fps=12 speed=60 : trot0 trot1 trot2 trot3
   size medium
   chases rabbit mouse mole
   scares rabbit squirrel mouse hedgehog frog mole
+  meets badger            # stops nose to nose with a badger and sniffs it
   point head 12 -15
 end
 end
@@ -2153,6 +2154,7 @@ clip run loop fps=13 speed=24 : walk0 walk1 walk2 walk3 walk4 walk5
   fear 0.2
   curiosity 0.4
   size medium
+  meets fox               # stops nose to nose with a fox and sniffs it
   point head 11 -7
 end
 end

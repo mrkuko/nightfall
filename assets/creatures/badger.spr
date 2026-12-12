@@ -1459,6 +1459,7 @@ creature
   fear 0.2
   curiosity 0.4
   size medium
+  meets fox               # stops nose to nose with a fox and sniffs it
   point head 11 -7
 end
 end

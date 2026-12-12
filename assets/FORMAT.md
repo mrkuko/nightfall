@@ -60,6 +60,7 @@ creature                  # CREATURE PROFILE for the intent system
   fear 0.6                # sensitivity to danger
   curiosity 0.5
   scares rabbit mouse     # (predator) whom it scares
+  meets badger            # whom it stops nose to nose with and sniffs (intent `meet`)
   hunts mouse             # (bird of prey) whom it stoops on and may catch (intent `hunt`)
   shelter rain            # goes under big leaves (`point.shelterN`) when it rains (intent `shelter`)
   digs sett               # (badger) digs its own burrows (intent `dig`), `homes sett` = hides and lives in them
@@ -139,6 +140,14 @@ once when the creature leaves `X` (getting up). The creature does not move while
 down the sett rump first (`back_in`), where it sleeps for a while. More likely when it is tired; not in rain or when afraid.
 
 `drink` = (a creature with a `drink` clip and a puddle on the screen, not afraid) it goes to the edge of the puddle on its own side and stands so that its mouth (`point mouth`) reaches over the water, a little in front of the puddle, then drinks in 2–3 sips of 2–3.5 s with its head up (`alert`) between them; every sip sends a ring over the water from its mouth. More likely when it is tired.
+
+`meet` = (a creature with `meets fox …`, calm, wandering / foraging / sniffing / looking round, not near an edge)
+now and then it notices one of them close by (within ~80 px, a row not far from its own) that is calm too: both
+stop and look (`alert`), walk up to each other into the row between theirs and stand nose to nose (their `point
+head`s a couple of pixels apart), then sniff each other together (`sniff`, 2–4 s; step `ST_MEET` waits for the
+other one). Then they part, each walking back the way it came, or one gives way — the more fearful one (between
+equals either), at a trot, while the other watches it go — sometimes after a tense moment with both stiff
+(`alert`). Afterwards neither meets anyone for a few minutes. Only fear breaks it off.
 
 `shelter` = (a creature with `shelter rain`) when it rains where it stands, it goes (runs, in heavy rain) to the nearest free spot under big leaves (a `point.shelterN` of a plant such as butterbur), lies down there until it has been dry for a few seconds, then shakes itself off (`groom`) and looks around. It also breaks off a calm activity when the rain reaches it. In fog creatures see a predator later (the danger radius shrinks to about a third in thick fog) and notice whom they chase only nearby; a bird of prey hunts by ear: only prey that moves, sniffs or eats, not too far away.
 

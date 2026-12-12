@@ -137,7 +137,7 @@ enum {
 enum {
     IN_NONE, IN_WANDER, IN_FORAGE, IN_LOOK, IN_GROOM, IN_REST, IN_HIDE, IN_PEEK, IN_LEAVE,
     IN_CLIMB, IN_PERCH, IN_FLEE, IN_FOLLOW, IN_WATCH, IN_PASS, IN_HOVER, IN_SNIFF, IN_EMERGE,
-    IN_VANISH, IN_ROOST, IN_CHASE, IN_FROLIC, IN_HUNT, IN_SHELTER, IN_WALLOW, IN_DIG, IN_BEDDING, IN_CALL, IN_DRINK, IN_COUNT
+    IN_VANISH, IN_ROOST, IN_CHASE, IN_FROLIC, IN_HUNT, IN_SHELTER, IN_WALLOW, IN_DIG, IN_BEDDING, IN_CALL, IN_DRINK, IN_MEET, IN_COUNT
 };
 
 /* plan steps */
@@ -168,6 +168,8 @@ enum {
     ST_DRINK,       /* drinks from puddle object `place` for dur s (rings on the water at its mouth; y = time to the next) */
     ST_DROP,        /* puts the meat it carries down in front of it */
     ST_FEED,        /* eats from meat `place` for at most dur s (a bite every second or so, the meat shrinks; ends when it is gone) */
+    ST_MEET,        /* (two creatures meet) waits for creature `place` (id `anim`) to stand nose to nose with it, then
+                     * both sniff for dur s (y = how long they have been at it together) */
     ST_DESPAWN
 };
 
@@ -209,6 +211,7 @@ typedef struct {
     float bound_len, bound_h;   /* "bound LEN H": it bolts in leaps this long and high (px) */
     int   bound_f[4];           /* frames bound0..bound3 (gather, launch, flight, landing); -1 = no leaps */
     int   digs;                 /* "digs sett": digs its own burrows (intent `dig`) */
+    char  meets[128];           /* " badger " — stops nose to nose with them and sniffs (then they part, or one gives way) */
 } profile_t;
 
 typedef struct {
@@ -247,6 +250,7 @@ typedef struct {
     int        scripted;        /* an event drives it: no perception or own choices until its plan ends */
     int        ov_frame;        /* an event picks its frame: 1 + frame, 0 = the clip decides */
     int        meat;            /* 1 + meat slot it carries in its mouth, 0 = none */
+    float      meet_cool;       /* seconds until it may meet another creature again */
     uint32_t   id;
 } actor_t;
 
