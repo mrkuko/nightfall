@@ -30,11 +30,16 @@ Every scene is different. A frame takes about half a millisecond.
 - **Real depth.** Every pixel carries its own depth. A per-pixel z-buffer compositor puts the fox's far
   legs behind its body and the grass in front of it. It hides a rabbit inside a bush except where
   the leaves part, and shows a squirrel in a hollow only through the opening.
-- **Creatures with intentions.** 26 creatures: rabbits, squirrels, foxes, owls, bats, deer, boars,
+- **Creatures with intentions.** About 30 creatures: rabbits, squirrels, foxes, owls, bats, deer, boars,
   badgers, pine martens, dholes, moles, fireflies and more. Each has drives (hunger, fatigue, boredom, fear) and picks
   intents: forage, climb a tree along a real path, roost in a hollow, hang under a branch, hide in a bush,
   peek out, chase out of curiosity, play with the pack, sleep. An owl may spot a mouse from its hollow, glide
-  over, stoop and either catch it and fly off with it in its talons, or miss.
+  over, stoop and either catch it and fly off with it in its talons, or miss. A fox and a badger that come
+  close may stop nose to nose and sniff each other.
+- **Rare events.** Fireflies fall into one rhythm and vanish in a flash; a dhole pack chases a deer across the
+  screen and comes back with the kill; a bat swarm pours out of a hollow; far back between the trees a brown bear
+  gallops by or a herd of roe deer grazes until an alarm bark sends it bounding away; in a storm a lightning strike
+  may leave a glowing spirit stag behind.
 - **Living weather.** Gusts of wind roll through the grass from one side, with calm in between, and each
   plant is a damped spring that sways as a gust passes. An animal walking through bends only the plants it
   actually brushes against. Moonbeams, drifting mist and glowing fungi. Fog and rain come and go: a fog
@@ -282,6 +287,7 @@ floor patches. Add your own without touching the code.
 | **Owl** roosts in a hollow with only its eyes glowing and pokes its head out | **Bat** hangs upside down under branches | **Dhole** lives in packs, plays, chases out of curiosity, sleeps curled up |
 | **Deer** grazes with its head down and blinks | **Mole** surfaces here and there and leaves molehills | **Hedgehog, badger, boar, wildcat, weasel, mouse, dormouse** |
 | **Frog, salamander, snail, slug** | **Beetle, stag beetle, moth, fireflies, spider** | **Eyes in the dark, forest spirit** |
+| **Brown bear** gallops by far back between the trees | **Roe deer** graze far back and bound away at an alarm bark | **Spirit stag** comes with a lightning strike |
 
 ![Creature sheet](docs/images/creatures-sheet.png)
 
@@ -343,8 +349,11 @@ nightfall --gallery --assets assets   # edit a file, press r to reload
 ```
 
 The full format, including depth maps, frame patches, clips, transitions, paths, hollows and biomes, is
-documented in [`assets/FORMAT.md`](assets/FORMAT.md). Many creatures are posed with a tiny optional
-Python rig ([`tools/sketch_rig.py`](tools/sketch_rig.py)) that builds them from ellipses and capsules.
+documented in [`assets/FORMAT.md`](assets/FORMAT.md). Most creature files are written by an optional Python
+rig ([`tools/sketch_rig.py`](tools/sketch_rig.py)). It builds the older animals from shaded ellipses and capsules, and
+samples the newer ones (fox, dhole, rabbit, brown bear, roe deer) pixel by pixel from painted reference sheets in
+[`tools/ref/`](tools/ref). The [wiki](https://github.com/mrkuko/nightfall/wiki) explains the whole workflow, from the
+empty pixel grid to the finished sprite.
 
 ## Project layout
 
@@ -352,7 +361,9 @@ Python rig ([`tools/sketch_rig.py`](tools/sketch_rig.py)) that builds them from 
 src/          engine: terminal, raster + z-buffer, sprites, generators, world, creatures, scenes
 win/          Windows screensaver (nightfall.scr): a GDI window per monitor
 assets/       creatures (.spr), biomes, FORMAT.md
-tools/        embed.c (packs assets into the binary), sketch_rig.py (pose sketching)
+tools/        embed.c (packs assets into the binary), sketch_rig.py (builds the creature sprites),
+              ref/ (painted reference sheets and their grids), pixel_grid.py, pose_grid.py, find_figures.py,
+              ref_preview.py, sprview.py (the painted reference workflow, need Python 3 + Pillow)
 docs/         man page, screenshots
 packaging/    nfpm definition for the .deb / .rpm / Arch packages
 ```
@@ -360,7 +371,9 @@ packaging/    nfpm definition for the .deb / .rpm / Arch packages
 ## Contributing
 
 Bug reports, new creatures, biomes and terminal compatibility notes are very welcome. Please keep it
-C99 and dependency-free. `make CFLAGS="-std=c99 -Wall -Wextra -pedantic"` should stay warning-free.
+C99 and dependency-free. `make CFLAGS="-std=c99 -Wall -Wextra -pedantic"` should stay warning-free. The
+[wiki](https://github.com/mrkuko/nightfall/wiki/Developer-guide) has a developer guide: the architecture, the
+creature brain, adding a creature or object, testing and releases.
 
 ### Regenerating the images
 
