@@ -352,7 +352,7 @@ The full format, including depth maps, frame patches, clips, transitions, paths,
 documented in [`assets/FORMAT.md`](assets/FORMAT.md). Most creature files are written by an optional Python
 rig ([`tools/sketch_rig.py`](tools/sketch_rig.py)). It builds the older animals from shaded ellipses and capsules, and
 samples the newer ones (fox, dhole, rabbit, brown bear, roe deer) pixel by pixel from painted reference sheets in
-[`tools/ref/`](tools/ref). The [wiki](https://github.com/mrkuko/nightfall/wiki) explains the whole workflow, from the
+[`tools/ref/`](tools/ref/). The [wiki](https://github.com/mrkuko/nightfall/wiki) explains the whole workflow, from the
 empty pixel grid to the finished sprite.
 
 ## Project layout

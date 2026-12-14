@@ -7,7 +7,7 @@
 # README shows into DIR/Images/ and writes a README.md whose links are rewritten for the archive:
 #   docs/images/X          ->  ./Images/X
 #   assets/FORMAT.md       ->  FORMAT.md
-#   tools/sketch_rig.py    ->  the file on GitHub (it is not shipped)
+#   tools/...              ->  the file / folder on GitHub (tools/ is not shipped)
 set -eu
 cd "$(dirname "$0")/.."
 dest=$1
@@ -30,7 +30,8 @@ done
 sed -E \
     -e 's#docs/images/#./Images/#g' \
     -e "s#\\(assets/FORMAT\\.md\\)#$fmt#g" \
-    -e "s#\\(tools/sketch_rig\\.py\\)#(https://github.com/$repo/blob/main/tools/sketch_rig.py)#g" \
+    -e "s#\\(tools/([^)]*/)\\)#(https://github.com/$repo/tree/main/tools/\\1)#g" \
+    -e "s#\\(tools/([^)]*[^/])\\)#(https://github.com/$repo/blob/main/tools/\\1)#g" \
     README.md > "$dest/README.md"
 
 # check: every relative link and image in the staged README points to a file that exists
