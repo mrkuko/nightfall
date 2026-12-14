@@ -2026,6 +2026,7 @@ static int exec_step(world_t *w, actor_t *a, step_t *s, float dt)
                 return 0;
             }
             a->facing = p->sub;
+            a->sett_floor = s->place + 1;
             a->x = approach(a->x, tx, dt * 8.0f);
             a->y = world_ground_at(w, a->x, a->zf);
             play_clip(a, "dive");
@@ -2084,6 +2085,7 @@ static int exec_step(world_t *w, actor_t *a, step_t *s, float dt)
         if (p->type == PL_SETT) {
             /* head first out of the tunnel, a look round, then the body follows */
             if (first) {
+                a->sett_floor = s->place + 1;
                 a->hidden = 0;
                 a->nav = NAV_GROUND;
                 a->facing = -p->sub;
@@ -2121,6 +2123,7 @@ static int exec_step(world_t *w, actor_t *a, step_t *s, float dt)
         if (p->type == PL_SETT) {
             /* only the head and shoulders out of the mouth, looking round; then back down */
             if (first) {
+                a->sett_floor = s->place + 1;
                 a->hidden = 0;
                 a->facing = -p->sub;
                 a->zf = (float)p->z;
@@ -2298,6 +2301,7 @@ static int exec_step(world_t *w, actor_t *a, step_t *s, float dt)
             a->y = world_ground_at(w, a->x, a->zf);
             return 0;
         }
+        a->sett_floor = s->place + 1;
         play_clip(a, "back_in");
         if (!clip_done(a)) return 0;
         a->hidden = 1;
@@ -2870,6 +2874,10 @@ void actor_update(world_t *w, actor_t *a, float dt)
     if (a->mask_place && (a->step >= a->nplan || (a->plan[a->step].kind != ST_ENTER &&
         a->plan[a->step].kind != ST_EXIT && a->plan[a->step].kind != ST_PEEK && a->plan[a->step].kind != ST_HOLLOW)))
         a->mask_place = 0;
+    /* the sett's floor only cuts it off while it goes in or out of the sett */
+    if (a->sett_floor && (a->step >= a->nplan || (a->plan[a->step].kind != ST_ENTER &&
+        a->plan[a->step].kind != ST_EXIT && a->plan[a->step].kind != ST_PEEK && a->plan[a->step].kind != ST_BEDDING)))
+        a->sett_floor = 0;
     /* leap frames belong to ST_BOUND only (an interrupted leap must not leave the deer frozen in mid-air) */
     int leaping = a->step < a->nplan && a->plan[a->step].kind == ST_BOUND;
     if (a->ov_frame && !leaping) a->ov_frame = 0;

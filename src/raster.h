@@ -23,6 +23,10 @@ typedef struct {
     int      mask_on;
     float    mask_cx, mask_cy, mask_rx, mask_ry;
     int      mask_floor;
+    /* optional floor for the next blits: pixels below floor_y are not drawn (a badger going down its sett is cut
+     * at the floor of the mouth, not drawn into the ground in front of it) */
+    int      floor_on;
+    int      floor_y;
 } raster_t;
 
 enum {

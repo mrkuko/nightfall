@@ -676,8 +676,13 @@ void world_render(world_t *w, raster_t *r, int debug)
                 const place_t *pl = &w->place[k];
                 if (pl->type == PL_HOLLOW && fabsf(pl->climb_x - a->x) < 14.0f && fabsf(pl->y - a->y) < 44.0f) zb = 4;
             }
+        if (a->sett_floor > 0 && a->sett_floor - 1 < w->nplace) {
+            r->floor_on = 1;
+            r->floor_y = (int)floorf(w->place[a->sett_floor - 1].y + 0.5f);
+        }
         raster_blit(r, &a->spr->frames[fi], (int)floorf(a->x + 0.5f), (int)floorf(a->y + 0.5f),
                     (int)floorf(a->zf + 0.5f) + zb, a->facing < 0 ? BLIT_FLIPX : 0, 1, NULL);
+        r->floor_on = 0;
         r->mask_on = 0;
     }
     weather_render(w, r);

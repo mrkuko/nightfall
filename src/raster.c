@@ -81,6 +81,7 @@ void raster_blit(raster_t *r, const frame_t *f, int x, int y, int z, int flags,
             for (int sy = 0; sy < scale; sy++) {
                 int py = y + dy * scale + sy;
                 if (py < 0 || py >= r->h) continue;
+                if (r->floor_on && py > r->floor_y) continue;
                 for (int sx = 0; sx < scale; sx++) {
                     int pxx = x + dx * scale + sx;
                     if (pxx < 0 || pxx >= r->w) continue;
