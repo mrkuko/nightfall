@@ -518,6 +518,13 @@ static int sett_spot(world_t *w, actor_t *a, float *mx, int *dir)
         int ok = 1;
         for (int i = 0; i < w->nobj && ok; i++)
             if (is_sett(w, i) && fabsf(w->obj[i].x - x) < 80.0f) ok = 0;
+        /* nor where another badger is on its way to dig one (the sett appears only when it starts) */
+        for (int i = 0; i < w->nact && ok; i++) {
+            const actor_t *o = &w->act[i];
+            if (o == a || !o->alive) continue;
+            for (int k = o->step; k < o->nplan && ok; k++)
+                if (o->plan[k].kind == ST_DIG && fabsf(o->plan[k].x - x) < 80.0f) ok = 0;
+        }
         if (!ok) continue;
         if (mx) *mx = x;
         if (dir) *dir = d;
@@ -2004,9 +2011,22 @@ static int exec_step(world_t *w, actor_t *a, step_t *s, float dt)
             return 0;
         }
         if (p->type == PL_SETT) {
-            /* nose first down the tunnel: it tips forward and the ground swallows it */
-            if (first) { a->facing = p->sub; a->nav = NAV_GROUND; a->zf = (float)p->z; }
-            a->x = approach(a->x, p->x - (float)p->sub * SETT_DIVE_DX, dt * 8.0f);
+            /* nose first down the tunnel: it walks to the spot in front of the mouth first (it may have finished
+             * digging, or come, from the other side), turns down the tunnel, tips forward and the ground swallows it */
+            if (first) { a->nav = NAV_GROUND; a->zf = (float)p->z; }
+            float tx = p->x - (float)p->sub * SETT_DIVE_DX;
+            if (!clip_is(a, sprite_clip_index(a->spr, "dive")) && fabsf(tx - a->x) > 1.0f) {
+                set_anim(a, A_MOVE);
+                if (in_transition(a)) return 0;
+                float ox = a->x;
+                a->facing = tx < a->x ? -1 : 1;
+                a->x = approach(a->x, tx, dt * fmaxf(4.0f, a->prof.walk * a->speed_mul));
+                a->moved = a->x - ox;
+                a->y = world_ground_at(w, a->x, a->zf);
+                return 0;
+            }
+            a->facing = p->sub;
+            a->x = approach(a->x, tx, dt * 8.0f);
             a->y = world_ground_at(w, a->x, a->zf);
             play_clip(a, "dive");
             if (!clip_done(a)) return 0;
@@ -2188,6 +2208,10 @@ static int exec_step(world_t *w, actor_t *a, step_t *s, float dt)
             } else {
                 const char *cn = w->obj[oi].spr->clips[w->obj[oi].base_clip].name;
                 if (strncmp(cn, "stage", 5) == 0) s->y = (float)atoi(cn + 5) / 4.0f;
+                /* the tunnel goes the way the sett was started, whoever planned what (two badgers may have
+                 * picked the same spot from opposite sides) */
+                dir = w->obj[oi].flip ? -1 : 1;
+                s->z = dir;
                 world_log(w, "%s#%u digs on at its sett", a->spr->name, a->id);
             }
             s->place = oi;
@@ -2195,6 +2219,24 @@ static int exec_step(world_t *w, actor_t *a, step_t *s, float dt)
             a->facing = dir;
         }
         if (!is_sett(w, s->place)) return 1;
+        {
+            /* not at the face of the hole (it came from the other side): before it starts it walks round; the
+             * walk does not count as digging */
+            float fx = s->x - (float)dir * SETT_DIG_DX;
+            if (a->step_t <= dt * 1.01f && fabsf(fx - a->x) > 3.0f) {
+                set_anim(a, A_MOVE);
+                if (!in_transition(a)) {
+                    float ox = a->x;
+                    a->facing = fx < a->x ? -1 : 1;
+                    a->x = approach(a->x, fx, dt * fmaxf(4.0f, a->prof.walk * a->speed_mul));
+                    a->moved = a->x - ox;
+                }
+                a->y = world_ground_at(w, a->x, a->zf);
+                a->step_t = 0.0f;
+                return 0;
+            }
+            a->facing = dir;
+        }
         float prog = s->y + a->step_t / s->dur;
         int stage = prog >= 1.0f ? 3 : (int)(prog * 4.0f);
         if (stage > 3) stage = 3;
