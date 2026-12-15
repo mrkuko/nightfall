@@ -161,6 +161,13 @@ static int clip_is(const actor_t *a, int c)
 
 static int has_anim(const actor_t *a, int anim) { return a->prof.anim[anim] != a->prof.anim[A_IDLE]; }
 
+/* its `freeze` is a ball (the clip "curl"): it rolls up instead of running away */
+static int rolls_up(const actor_t *a)
+{
+    int c = sprite_clip_index(a->spr, "curl");
+    return c >= 0 && a->prof.anim[A_FREEZE] == c;
+}
+
 static void set_anim(actor_t *a, int anim)
 {
     /* with meat in its mouth it stands holding it (head up) instead of idling or looking round */
@@ -1599,10 +1606,25 @@ static void perceive(world_t *w, actor_t *a, float dt)
         plan_intent(w, a, IN_VANISH);
         return;
     }
+    /* just unrolled: it has seen that nothing happens to it and walks on, wary */
+    if (a->roll_cool > 0) {
+        if (!(a->intent == IN_HIDE && a->anim == A_FREEZE)) {
+            a->roll_cool -= dt;
+            a->fear = fminf(a->fear, 0.5f);
+        }
+    }
     /* (a burrower only digs in, above: it must not flip between digging in and running every tick) */
     if (a->fear > 0.55f && !a->prof.burrow && !a->hidden && a->intent != IN_HIDE && a->intent != IN_FLEE && a->nav == NAV_GROUND) {
         plan_clear(a);
         a->intent = IN_HIDE;
+        if (rolls_up(a)) {
+            /* a hedgehog does not run: it rolls up where it stands and waits (the clip's `_out` unrolls it) */
+            push_anim(a, A_FREEZE, rng_range(&w->rng, 4.0f, 8.0f));
+            a->roll_cool = rng_range(&w->rng, 25.0f, 45.0f);
+            push_anim(a, A_LOOK, rng_range(&w->rng, 1.5f, 3.0f));
+            world_log(w, "%s#%u rolls up", a->spr->name, a->id);
+            return;
+        }
         if (a->prof.anim[A_FREEZE] != a->prof.anim[A_IDLE] && rng_chance(&w->rng, 0.7f)) {
             step_t *s = plan_push(a, ST_FACE);
             if (s) s->x = a->x + dx_danger;
@@ -1978,6 +2000,8 @@ static int exec_step(world_t *w, actor_t *a, step_t *s, float dt)
     }
     case ST_ANIM:
         set_anim(a, s->anim);
+        /* rolled up into a ball it stays so until it has calmed down (at most half a minute) */
+        if (s->anim == A_FREEZE && rolls_up(a) && a->fear > 0.3f && a->step_t < 30.0f) return 0;
         if (s->dur > 0) return a->step_t >= s->dur;
         return a->step_t >= clip_duration(&a->spr->clips[a->clip]);
     case ST_FACE:

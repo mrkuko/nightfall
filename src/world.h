@@ -251,6 +251,7 @@ typedef struct {
     int        ov_frame;        /* an event picks its frame: 1 + frame, 0 = the clip decides */
     int        meat;            /* 1 + meat slot it carries in its mouth, 0 = none */
     float      meet_cool;       /* seconds until it may meet another creature again */
+    float      roll_cool;       /* (hedgehog) s until it may roll up again: after a roll it walks on first */
     int        sett_floor;      /* 1 + the sett place whose floor cuts it off (diving in, coming out, peeking, backing
                                  * in: nothing of it is drawn below the mouth), 0 = none */
     uint32_t   id;
