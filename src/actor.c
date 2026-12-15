@@ -1757,7 +1757,7 @@ static void remove_actor(world_t *w, actor_t *a)
 
 /* ST_HUNT: where the owl's talons have to be so that they close around prey standing at (px, py). */
 #define HUNT_TALON_DX 7.0f
-#define HUNT_TALON_DY 11.0f
+#define HUNT_TALON_DY 8.0f
 
 /* Returns 1 if the step is finished. */
 static int exec_step(world_t *w, actor_t *a, step_t *s, float dt)
