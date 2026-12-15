@@ -159,11 +159,17 @@ static int clip_is(const actor_t *a, int c)
     return a->clip == c || a->clip_after == c + 1;
 }
 
+static int has_anim(const actor_t *a, int anim) { return a->prof.anim[anim] != a->prof.anim[A_IDLE]; }
+
 static void set_anim(actor_t *a, int anim)
 {
     /* with meat in its mouth it stands holding it (head up) instead of idling or looking round */
     if (a->meat && (anim == A_IDLE || anim == A_LOOK || anim == A_ALERT) && a->prof.anim[A_CARRY] != a->prof.anim[A_IDLE])
         anim = A_CARRY;
+    /* on a trunk the still poses seen from the side would sit in the air: a climber clings to the bark instead */
+    if (a->nav == NAV_CLIMB && has_anim(a, A_CLING) && anim != A_CLIMB && anim != A_CLIMB_DOWN && anim != A_CLING &&
+        anim != A_MOVE && anim != A_RUN)
+        anim = A_CLING;
     int n = a->prof.nvar[anim];
     int c = a->prof.anim[anim];
     if (n > 1) {
@@ -381,8 +387,6 @@ static void plan_dismount(world_t *w, actor_t *a, int path)
 }
 
 /* --- roosting: hollow (owl) / hanging under a branch (bat) --- */
-
-static int has_anim(const actor_t *a, int anim) { return a->prof.anim[anim] != a->prof.anim[A_IDLE]; }
 
 /* Weight of place i as a roost for this creature: 0 = not usable, main trunks (closer) count three times. */
 static int hollow_weight(world_t *w, actor_t *a, int i)
@@ -1755,6 +1759,10 @@ static void remove_actor(world_t *w, actor_t *a)
     w->population--;
 }
 
+/* Climbing in or out of a hollow the body lies over the lower lip: from this far below the opening's middle (in
+ * its half height) it is no longer cut by the opening (cut down to the very bottom, a gap showed at the lip). */
+#define HOLLOW_LIP 0.4f
+
 /* ST_HUNT: where the owl's talons have to be so that they close around prey standing at (px, py). */
 #define HUNT_TALON_DX 7.0f
 #define HUNT_TALON_DY 8.0f
@@ -1994,7 +2002,7 @@ static int exec_step(world_t *w, actor_t *a, step_t *s, float dt)
              * opening (or still below it on the bark) is visible */
             float cx, cy, rx, ry;
             world_hollow_opening(w, s->place, &cx, &cy, &rx, &ry);
-            if (first) { a->mask_place = s->place + 1; a->mask_floor = (int)ceilf(cy + ry); a->path = -1; }
+            if (first) { a->mask_place = s->place + 1; a->mask_floor = (int)ceilf(cy + ry * HOLLOW_LIP); a->path = -1; }
             set_anim(a, A_CLIMB);
             a->x = approach(a->x, cx, dt * 12.0f);
             float ty = cy - 18.0f;
@@ -2070,7 +2078,7 @@ static int exec_step(world_t *w, actor_t *a, step_t *s, float dt)
                 a->y = cy - 18.0f;
                 a->zf = (float)(p->path >= 0 ? w->path[p->path].z : p->z + 5);
                 a->mask_place = s->place + 1;
-                a->mask_floor = (int)ceilf(floor_y);
+                a->mask_floor = (int)ceilf(cy + ry * HOLLOW_LIP);
                 p->occupant = -1;
                 a->place = -1;
                 world_stimulus(w, p->x, p->y, 60, ST_NOISE, 0.4f, 0.8f, actor_index(w, a));
@@ -2162,13 +2170,6 @@ static int exec_step(world_t *w, actor_t *a, step_t *s, float dt)
             world_log(w, "%s#%u peeks out", a->spr->name, a->id);
         }
         (void)home;
-        if (in_hollow) {
-            /* keep the head in the opening when it turns */
-            float cx, cy, rx, ry;
-            world_hollow_opening(w, s->place, &cx, &cy, &rx, &ry);
-            a->x = cx - (float)(a->prof.head_dx * a->facing);
-            a->y = cy + 1.0f - (float)a->prof.head_dy;
-        }
         float t = a->step_t;
         if (t < 0.6f) {
             if (a->anim != A_APPEAR) set_anim(a, A_IDLE);
@@ -2190,6 +2191,14 @@ static int exec_step(world_t *w, actor_t *a, step_t *s, float dt)
             a->hidden = 1;
             a->mask_place = 0;
             return 1;
+        }
+        if (in_hollow) {
+            /* keep the head in the opening when it turns (after the turn above: before it, the tail
+             * showed there for a moment) */
+            float cx, cy, rx, ry;
+            world_hollow_opening(w, s->place, &cx, &cy, &rx, &ry);
+            a->x = cx - (float)(a->prof.head_dx * a->facing);
+            a->y = cy + 1.0f - (float)a->prof.head_dy;
         }
         return 0;
     }
