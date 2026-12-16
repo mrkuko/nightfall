@@ -2811,6 +2811,7 @@ void actor_update(world_t *w, actor_t *a, float dt)
      * a creature it likes to chase and dash after it (about a 25 % chance per few-second activity) */
     if (a->prof.chases[0] && !a->scripted && a->nav == NAV_GROUND && !a->hidden && !in_transition(a) &&
         a->intent != IN_CHASE && a->intent != IN_FLEE && a->intent != IN_HIDE && a->intent != IN_LEAVE &&
+        a->intent != IN_EMERGE &&           /* first out of its hideout: it would chase unseen behind the log */
         a->intent != IN_MEET && a->fear < 0.3f) {
         int asleep = a->intent == IN_REST || a->intent == IN_SHELTER;     /* lying under the leaves too */
         float rate = (asleep ? 0.012f : 0.09f) * (0.5f + a->prof.curiosity);
