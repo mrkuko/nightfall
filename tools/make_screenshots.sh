@@ -2,12 +2,14 @@
 # make_screenshots.sh — renders the README images (docs/images) headlessly from the program itself.
 # Needs: ImageMagick (magick) and ffmpeg. Run from the repository root after `make`.
 #   sh tools/make_screenshots.sh            # everything
-#   sh tools/make_screenshots.sh biomes     # just the biome stills (also: hero creatures sheets)
+#   sh tools/make_screenshots.sh biomes     # just the biome stills (also: hero creatures weather events sheets)
 set -e
 NF=./nightfall
-# every image uses the same lush foreground: density 1, spread 1, z-spread 3 (down to the bottom edge)
+# every image uses the same lush foreground: density 1, spread 1, z-spread 3 (down to the bottom edge); a few creature
+# gifs use sparse grass (LOW) so that a small animal is not hidden in it
 GRASS="--grass-density 1 --grass-spread 1 --grass-zspread 3"
-OUT=docs/images
+LOW="--grass-density 0.3 --grass-spread 1 --grass-zspread 3"
+OUT=${OUT:-docs/images}
 TMP=${TMPDIR:-/tmp}/nightfall-shots.$$
 mkdir -p "$OUT" "$TMP"
 trap 'rm -rf "$TMP"' EXIT
@@ -22,11 +24,12 @@ still() {
 }
 
 # gif: name biome seed warm-up seconds fps cropW cropH follow pixel-scale [extra args...]
-# (PLAY=N plays the frames back at N fps instead of the recorded rate; the camera follows the first creature called $follow; empty = fixed camera)
+# (PLAY=N plays the frames back at N fps instead of the recorded rate; GR=... other grass settings; the camera follows the
+# first creature called $follow; empty = fixed camera)
 gif() {
     name=$1; biome=$2; seed=$3; t=$4; secs=$5; fps=$6; cw=$7; ch=$8; follow=$9; ss=${10}; shift 10
     d="$TMP/$name"; rm -rf "$d"; mkdir -p "$d"
-    $NF $GRASS --snap /dev/null --seed "$seed" --time "$t" --width 200 --biome "$biome" \
+    $NF ${GR:-$GRASS} --snap /dev/null --seed "$seed" --time "$t" --width 200 --biome "$biome" \
         --record "$d" --record-time "$secs" --record-fps "$fps" --crop "$cw" "$ch" \
         ${follow:+--follow "$follow"} --shot-scale "$ss" "$@" >/dev/null
     ffmpeg -loglevel error -y -framerate "${PLAY:-$fps}" -i "$d/f%04d.ppm" \
@@ -44,16 +47,24 @@ if want biomes; then
 fi
 
 if want hero; then
-    gif hero taiga 2 20 10 8 200 84 "" 4 --spawn rabbit --spawn squirrel
+    # under the moon an owl flies across, a fox sits, a badger snuffles, a hedgehog, a squirrel on the trunk
+    gif hero oak_wood 2 42 10 8 200 84 "" 4 --spawn fox --spawn badger --spawn rabbit --spawn hedgehog --weather clear
 fi
 
+# The moments below were found by scanning the --snap log over many seeds for an event ("hedgehog#N rolls up", "fox#N
+# and badger#M sniff each other", "deer#N lifts its head" ...) and starting the recording a few seconds before it.
+# They depend on the grass settings (GRASS / LOW) and on the behaviour code: after a change, scan again.
 if want creatures; then
-    gif dhole    taiga       1 1  12 10 110 64 dhole    4 --spawn-rate dhole=0 --spawn dhole --spawn rabbit --spawn mouse
-    gif owl      beech_hall  8 0  14 10 110 64 owl      4 --spawn-rate owl=0 --spawn owl
-    gif squirrel oak_wood    5 0  14 10 110 64 squirrel 4 --spawn-rate squirrel=0 --spawn squirrel
-    gif mole     pine_rocks  5 1  12 10 84  56 mole     5 --spawn-rate mole=0 --spawn mole --grass-density 0.25
-    gif bat      swamp       4 0  12 10 80  50 bat      5 --spawn-rate bat=0 --spawn bat
-    gif deer     beech_hall  1 8  12 10 140 84 deer     3 --spawn-rate deer=0 --spawn deer
+    W="--weather clear"
+    gif dhole    pine_rocks  16 4.3  12 10 110 64 dhole    4 $W --spawn-rate dhole=0 --spawn dhole --spawn dhole --spawn dhole --spawn rabbit --spawn mouse
+    gif owl      beech_hall  21 2.3  14 10 110 64 owl      4 $W --spawn-rate owl=0 --spawn owl
+    gif squirrel oak_wood    18 14.5 14 10 110 64 squirrel 4 $W --spawn-rate squirrel=0 --spawn squirrel
+    GR=$LOW gif fox-badger oak_wood 19 8.7 10 10 130 64 fox 4 $W --spawn-rate fox=0 badger=0 --spawn fox --spawn badger
+    gif badger   birch_grove 29 39.1 10 10 110 64 badger   4 $W --spawn-rate badger=0 --spawn badger
+    GR=$LOW gif hedgehog birch_grove 35 12.1 14 10 84 56 hedgehog 5 $W --spawn-rate hedgehog=0 fox=0 --spawn hedgehog --spawn fox
+    gif wildcat  oak_wood    10 5.4  9  10 130 64 wildcat  4 $W --spawn-rate wildcat=0 --spawn wildcat --spawn rabbit --spawn mouse --spawn mouse
+    GR=$LOW gif weasel oak_wood 13 4.8 9 10 84 48 weasel 5 $W --spawn-rate weasel=0 --spawn weasel --spawn mouse --spawn mouse
+    gif deer     beech_hall  26 3.5  12 10 140 84 deer     3 $W --spawn-rate deer=0 --spawn deer
 fi
 
 if want weather; then
@@ -74,11 +85,13 @@ if want weather; then
 fi
 
 if want events; then
-    # the owl hunt: glide, stoop, strike, flies off with the mouse (beech hall, seed 10; hunts are random, so this
-    # seed was picked by scanning the --snap log for "owl#N catches mouse#M"; the warm-up of 23.3 s ends just before the
-    # owl leaves its hollow. Seeds depend on the --grass-* settings above)
-    gif owl-hunt beech_hall 10 23.3 9 15 110 64 owl 4 --spawn-rate owl=0 --spawn owl --spawn mouse --spawn mouse \
+    # the owl hunt: sits, glides, stoops among the rabbits, strikes and flies off with the mouse (the whole height of the
+    # scene, so the camera does not jump with the stoop)
+    gif owl-hunt birch_grove 24 3.9 8 15 140 96 owl 3 --spawn-rate owl=0 --spawn owl --spawn mouse --spawn mouse \
         --spawn mouse --weather clear
+    # far back between the trees: a roe herd with a buck (one barks, they bound away) and a brown bear
+    gif roe  birch_grove 3 28.7 13 10 140 60 roe  4 --event roe --weather clear
+    gif bear swamp       6 0    8  10 150 64 bear 4 --event bear --weather clear
 fi
 
 if want sheets; then

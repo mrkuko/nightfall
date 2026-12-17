@@ -67,9 +67,10 @@ Every scene is different. A frame takes about half a millisecond.
 
 | | | |
 |:---:|:---:|:---:|
-| ![Dhole pack](docs/images/dhole.gif)<br>A dhole pack plays and chases | ![Owl](docs/images/owl.gif)<br>An owl roosts in a hollow | ![Squirrel](docs/images/squirrel.gif)<br>A squirrel climbs, peeks out |
-| ![Mole](docs/images/mole.gif)<br>A mole leaves molehills | ![Bat](docs/images/bat.gif)<br>A bat hangs under a branch | ![Deer](docs/images/deer.gif)<br>A deer grazes in the wind |
-| ![Owl hunting a mouse](docs/images/owl-hunt.gif)<br>An owl catches a mouse and flies off with it | | |
+| ![Fox meets badger](docs/images/fox-badger.gif)<br>A fox and a badger meet nose to nose | ![Hedgehog](docs/images/hedgehog.gif)<br>A hedgehog rolls up, the fox sniffs at it | ![Badger](docs/images/badger.gif)<br>A badger goes down its sett |
+| ![Owl](docs/images/owl.gif)<br>An owl roosts in a hollow | ![Squirrel](docs/images/squirrel.gif)<br>A squirrel climbs to its hollow, peeks out | ![Deer](docs/images/deer.gif)<br>A stag lifts its head and bounds away |
+| ![Wildcat](docs/images/wildcat.gif)<br>A wildcat goes after a rabbit | ![Weasel](docs/images/weasel.gif)<br>A weasel looks round upright, then bounds after a mouse | ![Dhole pack](docs/images/dhole.gif)<br>A dhole pack plays and chases |
+| ![Owl hunting a mouse](docs/images/owl-hunt.gif)<br>An owl catches a mouse and flies off with it | ![Roe deer](docs/images/roe.gif)<br>Roe deer and a buck far back between the trees | ![Brown bear](docs/images/bear.gif)<br>A brown bear runs by far back, stops halfway |
 
 ## Weather
 
